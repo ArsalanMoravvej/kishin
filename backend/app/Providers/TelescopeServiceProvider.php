@@ -2,9 +2,9 @@
 
 namespace App\Providers;
 
+use App\Domains\Ship\Providers\TelescopeServiceProvider as TelescopeApplicationServiceProvider;
 use Illuminate\Support\Facades\Schedule;
 use Laravel\Telescope\Telescope;
-use Laravel\Telescope\TelescopeApplicationServiceProvider;
 
 class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
 {

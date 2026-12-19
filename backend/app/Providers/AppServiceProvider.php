@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
+use App\Domains\Ship\Providers\ServiceProvider;
 use Laravel\Telescope\TelescopeServiceProvider as TelescopePackageProvider;
 
 class AppServiceProvider extends ServiceProvider
