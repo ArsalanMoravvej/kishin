@@ -1,0 +1,1 @@
+{"version":2,"defects":[],"times":{"Tests\\Feature\\ExampleTest::test_the_application_returns_a_successful_response":0.042,"Tests\\Feature\\TestingEnvironmentTest::test_tests_use_an_in_memory_database_and_local_drivers":0}}
