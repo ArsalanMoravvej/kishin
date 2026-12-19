@@ -1,0 +1,25 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# macOS
+.DS_Store
+
+# Dependencies
+node_modules/
+vendor/
+
+# Docker
+docker/data/
+
+# Logs
+*.log
+
+# Testing
+coverage/
