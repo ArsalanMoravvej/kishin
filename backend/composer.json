@@ -8,7 +8,8 @@
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.17",
-        "laravel/tinker": "^3.0"
+        "laravel/tinker": "^3.0",
+        "spatie/laravel-data": "^4.24"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.8",
