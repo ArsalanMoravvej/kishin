@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Laravel\Telescope\TelescopeServiceProvider as TelescopePackageProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -11,7 +12,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        if ($this->app->environment('local') && config('telescope.enabled') && class_exists(TelescopePackageProvider::class)) {
+            $this->app->register(TelescopePackageProvider::class);
+            $this->app->register(TelescopeServiceProvider::class);
+        }
     }
 
     /**
