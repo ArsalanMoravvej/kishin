@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domains\Auth\Notifications\Channels\MailpitSmsChannel;
+use App\Domains\Auth\Support\Digits;
 use App\Domains\Ship\Providers\ParentServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
@@ -35,10 +36,22 @@ class AppServiceProvider extends ParentServiceProvider
             return new MailpitSmsChannel;
         });
 
+        $limited = fn (Request $request, array $headers): JsonResponse => response()->json([
+            'message' => __('auth.too_many_requests'),
+        ], 429, $headers);
+
         RateLimiter::for('registration', fn (Request $request): Limit => Limit::perMinute(10)
-            ->by($request->ip())
-            ->response(fn (Request $request, array $headers): JsonResponse => response()->json([
-                'message' => __('auth.too_many_requests'),
-            ], 429, $headers)));
+            ->by($request->ip())->response($limited));
+
+        RateLimiter::for('verification', function (Request $request) use ($limited): array {
+            $limits = [Limit::perMinute(30)->by('ip:'.$request->ip())->response($limited)];
+            $phone = Digits::normalize($request->input('phone'));
+
+            if (is_string($phone) && preg_match('/^09[0-9]{9}$/D', $phone)) {
+                $limits[] = Limit::perMinutes(2, 5)->by('phone:'.hash('sha256', $phone))->response($limited);
+            }
+
+            return $limits;
+        });
     }
 }
