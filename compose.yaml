@@ -57,6 +57,25 @@ services:
     command: ["php", "artisan", "schedule:work"]
     restart: unless-stopped
 
+  frontend:
+    image: kishin-node:dev
+    pull_policy: never
+    build:
+      context: ./docker/node
+    volumes:
+      - ./frontend:/var/www/html
+      - frontend-node-modules:/var/www/html/node_modules
+      - frontend-nuxt:/var/www/html/.nuxt
+    environment:
+      NUXT_TELEMETRY_DISABLED: "1"
+    command: ["sh", "-c", "pnpm install --frozen-lockfile && exec pnpm dev --host 0.0.0.0"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 15s
+      timeout: 10s
+      start_period: 60s
+      retries: 4
+
   nginx:
     image: nginx:stable-alpine
     pull_policy: never
@@ -67,6 +86,8 @@ services:
     depends_on:
       app:
         condition: service_healthy
+      frontend:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
       interval: 15s
@@ -109,5 +130,7 @@ services:
       retries: 10
 
 volumes:
+  frontend-node-modules:
+  frontend-nuxt:
   postgres-data:
   redis-data:
