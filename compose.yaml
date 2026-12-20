@@ -36,8 +36,6 @@ services:
     <<: *laravel
     build:
       context: ./docker/php
-      args:
-        PHP_IMAGE: php:8.4-cli-bookworm
     command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000", "--no-reload"]
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]

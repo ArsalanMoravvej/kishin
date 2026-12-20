@@ -1,5 +1,4 @@
-ARG PHP_IMAGE=php:8.4-cli-bookworm
-FROM ${PHP_IMAGE}
+FROM php:8.4.29-cli-bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git curl unzip libpq-dev libzip-dev libicu-dev \
