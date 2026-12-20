@@ -2,6 +2,6 @@
 
 namespace App\Domains\Ship\Listeners;
 
-abstract class Listener
+abstract class ParentListener
 {
 }

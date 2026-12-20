@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Domains\Ship\Http\Controllers\Controller as ShipController;
+use App\Domains\Ship\Http\Controllers\ParentController;
 
-abstract class Controller extends ShipController
+abstract class Controller extends ParentController
 {
     //
 }

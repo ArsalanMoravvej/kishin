@@ -2,6 +2,6 @@
 
 namespace App\Domains\Ship\Http\Controllers;
 
-abstract class Controller
+abstract class ParentController
 {
 }

@@ -2,10 +2,10 @@
 
 namespace App\Providers;
 
-use App\Domains\Ship\Providers\ServiceProvider;
+use App\Domains\Ship\Providers\ParentServiceProvider;
 use Laravel\Telescope\TelescopeServiceProvider as TelescopePackageProvider;
 
-class AppServiceProvider extends ServiceProvider
+class AppServiceProvider extends ParentServiceProvider
 {
     /**
      * Register any application services.

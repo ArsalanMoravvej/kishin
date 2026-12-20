@@ -2,6 +2,6 @@
 
 namespace App\Domains\Ship\Policies;
 
-abstract class Policy
+abstract class ParentPolicy
 {
 }
