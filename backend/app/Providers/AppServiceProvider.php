@@ -2,7 +2,13 @@
 
 namespace App\Providers;
 
+use App\Domains\Auth\Notifications\Channels\MailpitSmsChannel;
 use App\Domains\Ship\Providers\ParentServiceProvider;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Telescope\TelescopeServiceProvider as TelescopePackageProvider;
 
 class AppServiceProvider extends ParentServiceProvider
@@ -23,6 +29,16 @@ class AppServiceProvider extends ParentServiceProvider
      */
     public function boot(): void
     {
-        //
+        Notification::extend('sms', function (): MailpitSmsChannel {
+            abort_unless(app()->isLocal(), 503, __('auth.unavailable'));
+
+            return new MailpitSmsChannel;
+        });
+
+        RateLimiter::for('registration', fn (Request $request): Limit => Limit::perMinute(10)
+            ->by($request->ip())
+            ->response(fn (Request $request, array $headers): JsonResponse => response()->json([
+                'message' => __('auth.too_many_requests'),
+            ], 429, $headers)));
     }
 }

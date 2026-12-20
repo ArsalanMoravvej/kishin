@@ -113,6 +113,7 @@ return [
     ],
 
     'ignore_paths' => [
+        'api/v1/auth/*',
         'up',
         'livewire*',
         'nova-api*',

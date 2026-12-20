@@ -140,3 +140,14 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+## Kishin API conventions
+
+- Prefix shared base classes in `App\Domains\Ship` with `Parent`. Extend the appropriate Ship parent in each business domain.
+- Give each endpoint its own controller file and its own action file. The controller handles HTTP concerns. The action performs the business operation.
+- Use Spatie DTOs extending `ParentData` for structured input. Format single-item API responses with Laravel API Resources and list responses with Resource Collections.
+- Implement one endpoint at a time. Pause for the user's code review before starting another endpoint or applying the pattern more broadly.
+- Keep all customer-facing Persian messages in `lang/fa` and reference translation keys in application code.
+- Authentication uses a phone number. Defer names and addresses to checkout when required for fulfillment.
+- Keep environment checks and transport selection out of actions. Phone notifications use the SMS channel and `toSms()`. Route SMS through Mailpit locally until a real SMS provider is configured.
+- Store verification code hashes, expiry and resend timestamps on the user. Never persist plaintext OTPs on the user.
