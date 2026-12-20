@@ -15,15 +15,13 @@ final class VerifyAction extends ParentAction
     public function handle(VerifyData $data): User
     {
         return DB::transaction(function () use ($data): User {
-            $user = User::query()
-                ->where('phone', $data->phone)
-                ->whereNull('phone_verified_at')
-                ->lockForUpdate()
-                ->first();
+            $this->codes->consume($data->phone, $data->code);
 
-            $user = $this->codes->consume($user, $data->code);
-            $user->phone_verified_at = now();
-            $user->save();
+            $user = User::query()->firstOrNew(['phone' => $data->phone]);
+            if ($user->phone_verified_at === null) {
+                $user->phone_verified_at = now();
+                $user->save();
+            }
 
             return $user;
         });

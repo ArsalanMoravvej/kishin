@@ -15,7 +15,7 @@ const fa = (n: number) => n.toLocaleString('fa-IR')
 const modal = ref<HTMLDialogElement>()
 const panel = ref('')
 const account = ref('')
-const title = computed(() => account.value ? 'حساب من' : 'ورود')
+const title = computed(() => account.value ? 'حساب من' : 'ورود یا ثبت‌نام')
 function open(name: string) {
   panel.value = name
   modal.value?.showModal()
@@ -48,7 +48,10 @@ onMounted(async () => {
         <button @click="open('پذیرایی')">پذیرایی</button>
         <button @click="open('پیگیری سفارش')">پیگیری سفارش</button>
       </nav>
-      <button class="login" @click="open(title)">{{ title }}</button>
+      <button class="login" :aria-label="title" @click="open(title)">
+        <span>{{ title }}</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      </button>
       <button class="bag" @click="open('سبد خرید')">
         <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8zM9 8a3 3 0 0 1 6 0"/></svg>
         سبد خرید <b aria-live="polite">{{ fa(count) }}</b>
@@ -117,7 +120,7 @@ onMounted(async () => {
     <dialog ref="modal" aria-labelledby="dialog-title" @click.self="modal?.close()" @close="panel = ''">
       <div class="inside">
         <div class="row"><h3 id="dialog-title">{{ panel }}</h3><button aria-label="بستن" @click="modal?.close()">×</button></div>
-        <AccountForm v-if="panel === 'ورود' || panel === 'حساب من'" v-model="account" @done="modal?.close()" />
+        <AccountForm v-if="panel === 'ورود یا ثبت‌نام' || panel === 'حساب من'" v-model="account" @done="modal?.close()" />
         <template v-else-if="panel === 'سبد خرید' && !count">
           <p>سبد خرید شما خالی است.</p>
           <a class="primary" href="#menu" @click="modal?.close()">دیدن منو</a>

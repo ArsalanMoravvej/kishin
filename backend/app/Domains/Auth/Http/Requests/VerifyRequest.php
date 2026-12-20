@@ -13,6 +13,7 @@ final class VerifyRequest extends ParentPhoneRequest
         $this->merge(['code' => Digits::normalize($this->input('code'))]);
     }
 
+    /** @return array<string,list<string>> */
     public function rules(): array
     {
         return parent::rules() + [

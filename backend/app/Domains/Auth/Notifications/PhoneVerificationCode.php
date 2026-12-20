@@ -2,7 +2,7 @@
 
 namespace App\Domains\Auth\Notifications;
 
-final class RegistrationCode extends ParentPhoneCode
+final class PhoneVerificationCode extends ParentPhoneCode
 {
     public function subject(): string
     {

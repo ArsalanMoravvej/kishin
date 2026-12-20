@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\PhoneVerification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -20,11 +21,15 @@ class LogoutTest extends TestCase
             'phone' => '09121234567',
             'phone_verified_at' => now(),
             'password' => null,
-            'verification_code_hash' => Hash::make('123456'),
-            'verification_code_expires_at' => now()->addMinute(),
+        ]);
+        PhoneVerification::query()->create([
+            'phone' => $user->phone,
+            'sent_at' => now(),
+            'code_hash' => Hash::make('123456'),
+            'expires_at' => now()->addMinute(),
         ]);
 
-        $login = $this->postJson('/api/v1/auth/login', [
+        $login = $this->postJson('/api/v1/auth/verify', [
             'phone' => $user->phone,
             'code' => '123456',
         ])->assertOk();

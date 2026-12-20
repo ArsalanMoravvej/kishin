@@ -12,7 +12,7 @@ class TelescopeServiceProvider extends ParentTelescopeServiceProvider
     {
         $sensitiveFields = [
             '_token', 'password', 'password_confirmation', 'current_password',
-            'otp', 'token', 'access_token', 'refresh_token', 'tracking_token',
+            'otp', 'code', 'token', 'access_token', 'refresh_token', 'tracking_token',
             'phone', 'mobile', 'address', 'card_number', 'cvv2',
         ];
 

@@ -9,16 +9,20 @@ use Illuminate\Http\Request;
 /** @mixin User */
 final class VerifyResource extends ParentResource
 {
+    /** @return array<string,int|string|bool|null> */
     public function toArray(Request $request): array
     {
         return [
+            'id' => $this->id,
             'phone' => $this->phone,
-            'verified' => $this->phone_verified_at !== null,
+            'authenticated' => true,
+            'is_new_user' => $this->wasRecentlyCreated,
         ];
     }
 
+    /** @return array{message:string} */
     public function with(Request $request): array
     {
-        return ['message' => __('auth.phone_verified')];
+        return ['message' => __('auth.signed_in')];
     }
 }

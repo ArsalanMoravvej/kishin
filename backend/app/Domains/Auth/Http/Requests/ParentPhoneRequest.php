@@ -12,6 +12,7 @@ abstract class ParentPhoneRequest extends ParentRequest
         $this->merge(['phone' => Digits::normalize($this->input('phone'))]);
     }
 
+    /** @return array<string,list<string>> */
     public function rules(): array
     {
         return ['phone' => ['bail', 'required', 'string', 'regex:/^09[0-9]{9}$/D']];

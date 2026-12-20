@@ -130,3 +130,14 @@ form p:empty {display:none}
   :root {scroll-behavior:auto}
   * {animation:none!important;transition:none!important}
 }
+
+.login svg {display:none}
+@media(max-width:760px) {
+  .login {display:grid;place-items:center;margin-inline:auto 8px;min-width:42px;height:42px}
+  .login svg {display:block;width:24px;fill:none;stroke:currentColor;stroke-width:1.9}
+  .login span {display:none}
+}
+@media(max-width:365px) {
+  .bag {gap:5px;padding:0 10px;font-size:14px}
+  .logo {width:96px}
+}

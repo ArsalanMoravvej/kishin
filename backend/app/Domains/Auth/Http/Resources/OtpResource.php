@@ -6,8 +6,9 @@ use App\Domains\Auth\Services\PhoneCodes;
 use App\Domains\Ship\Http\Resources\ParentResource;
 use Illuminate\Http\Request;
 
-final class RegisterResource extends ParentResource
+final class OtpResource extends ParentResource
 {
+    /** @return array<string,int|string|bool|null> */
     public function toArray(Request $request): array
     {
         return [
@@ -17,6 +18,7 @@ final class RegisterResource extends ParentResource
         ];
     }
 
+    /** @return array{message:string} */
     public function with(Request $request): array
     {
         return ['message' => __('auth.code_sent')];
