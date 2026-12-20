@@ -5,9 +5,12 @@ namespace App\Providers;
 use App\Domains\Auth\Notifications\Channels\MailpitSmsChannel;
 use App\Domains\Auth\Support\Digits;
 use App\Domains\Ship\Providers\ParentServiceProvider;
+use App\Models\User;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Telescope\TelescopeServiceProvider as TelescopePackageProvider;
@@ -30,6 +33,10 @@ class AppServiceProvider extends ParentServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('manage-menu', fn (User $user): Response => $user->can_manage_menu && $user->phone_verified_at !== null
+            ? Response::allow()
+            : Response::deny(__('menu.staff_only')));
+
         Notification::extend('sms', function (): MailpitSmsChannel {
             abort_unless(app()->isLocal(), 503, __('auth.unavailable'));
 

@@ -9,7 +9,7 @@ const fa = (n: number) => n.toLocaleString('fa-IR')
 
 const modal = ref<HTMLDialogElement>()
 const panel = ref('')
-const account = ref('')
+const { account, canManageMenu, refreshAccount } = useKishinAccount()
 const title = computed(() => account.value ? 'حساب من' : 'ورود یا ثبت‌نام')
 function open(name: string) {
   panel.value = name
@@ -17,6 +17,12 @@ function open(name: string) {
   if (name === 'سبد خرید' && count.value) void loadCart()
 }
 provide('open-catering', () => open('پذیرایی'))
+provide('open-account', () => open(title.value))
+
+function closeAccount() {
+  modal.value?.close()
+  void refreshAccount()
+}
 
 async function loadCart() {
   cartStatus.value = 'pending'
@@ -41,8 +47,7 @@ onMounted(async () => {
         .filter(([slug, quantity]) => /^[a-z0-9-]+$/.test(slug) && Number.isSafeInteger(quantity) && quantity > 0))
     }
   } catch {}
-  const me = await $fetch<{ data: { phone: string } }>('/api/v1/auth/me').catch(() => null)
-  account.value = me?.data?.phone || ''
+  await refreshAccount()
 })
 </script>
 
@@ -55,6 +60,7 @@ onMounted(async () => {
       </picture></NuxtLink>
       <nav>
         <NuxtLink to="/menu">منوی غذا</NuxtLink>
+        <NuxtLink v-if="canManageMenu" to="/admin/menu">مدیریت منو</NuxtLink>
         <button @click="open('پذیرایی')">پذیرایی</button>
         <button @click="open('پیگیری سفارش')">پیگیری سفارش</button>
       </nav>
@@ -77,6 +83,7 @@ onMounted(async () => {
       </div>
       <div class="mobile">
         <NuxtLink to="/menu">منو</NuxtLink>
+        <NuxtLink v-if="canManageMenu" to="/admin/menu">مدیریت منو</NuxtLink>
         <button @click="open(title)">{{ title }}</button>
         <button @click="open('پیگیری سفارش')">پیگیری سفارش</button>
       </div>
@@ -90,7 +97,7 @@ onMounted(async () => {
     <dialog ref="modal" aria-labelledby="dialog-title" @click.self="modal?.close()" @close="panel = ''">
       <div class="inside">
         <div class="row"><h3 id="dialog-title">{{ panel }}</h3><button class="dialog-close" type="button" aria-label="بستن" @click="modal?.close()">×</button></div>
-        <AccountForm v-if="panel === 'ورود یا ثبت‌نام' || panel === 'حساب من'" v-model="account" @done="modal?.close()" />
+        <AccountForm v-if="panel === 'ورود یا ثبت‌نام' || panel === 'حساب من'" v-model="account" @done="closeAccount" />
         <template v-else-if="panel === 'سبد خرید' && !count">
           <p>سبد خرید شما خالی است.</p>
           <NuxtLink class="primary" to="/menu" @click="modal?.close()">دیدن منو</NuxtLink>

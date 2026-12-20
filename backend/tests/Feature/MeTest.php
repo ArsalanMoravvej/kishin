@@ -45,6 +45,7 @@ class MeTest extends TestCase
                 'id' => $user->id,
                 'phone' => $user->phone,
                 'verified' => true,
+                'can_manage_menu' => false,
             ],
         ]);
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
