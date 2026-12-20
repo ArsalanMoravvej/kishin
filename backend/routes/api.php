@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Auth\Http\Controllers\LoginController;
+use App\Domains\Auth\Http\Controllers\LogoutController;
 use App\Domains\Auth\Http\Controllers\RegisterController;
 use App\Domains\Auth\Http\Controllers\VerifyController;
 use Illuminate\Support\Facades\Route;
@@ -14,7 +15,11 @@ Route::prefix('v1/auth')->name('auth.')->group(function () {
         ->middleware('throttle:verification')
         ->name('verify');
 
-    Route::post('login', LoginController::class)
-        ->middleware(['web', 'throttle:login'])
-        ->name('login');
+    Route::middleware('web')->group(function () {
+        Route::post('login', LoginController::class)
+            ->middleware('throttle:login')
+            ->name('login');
+
+        Route::post('logout', LogoutController::class)->name('logout');
+    });
 });
