@@ -141,3 +141,23 @@ form p:empty {display:none}
   .bag {gap:5px;padding:0 10px;font-size:14px}
   .logo {width:96px}
 }
+
+.menu-page { padding-top: clamp(24px, 5vw, 68px); min-height: 60vh; }
+.menu-intro { display: grid; gap: 12px; margin-bottom: clamp(24px, 4vw, 48px); }
+.menu-intro h1 { font-size: clamp(42px, 6vw, 82px); }
+.menu-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-block: 16px; border-block: 1px solid var(--line); }
+.menu-toolbar .filters { flex-wrap: wrap; }
+.menu-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.menu-sort select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 100px; padding: 8px 14px; cursor: pointer; }
+.menu-sections { display: grid; gap: 48px; margin-top: 32px; }
+.menu-sections h2 { margin-bottom: 16px; }
+.menu-sections article { min-width: 0; scroll-margin-top: 24px; }
+.menu-image { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.menu-message { margin-top: 28px; }
+.menu-message button { margin-top: 12px; }
+.sold-out { border-radius: 100px; padding: 2px 10px; background: var(--chip); color: var(--muted); font-size: 13px; }
+@media (max-width: 760px) {
+  .menu-toolbar .filters button { padding-inline: 12px; }
+  .menu-price { font-size: 14px; }
+  .menu-sections .step button { width: 36px; height: 36px; }
+}

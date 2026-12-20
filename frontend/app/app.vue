@@ -1,17 +1,12 @@
 <script setup lang="ts">
-const filters = ['همه', 'پیتزا', 'پاستا', 'ساندویچ']
-const items = [
-  { id: 'pizza', category: 'پیتزا', name: 'پیتزا مارگاریتا', text: 'خمیر دست‌ساز، سس گوجه و پنیر موزارلا' },
-  { id: 'alfredo', category: 'پاستا', name: 'پاستا آلفردو', text: 'فتوچینی با سس خامه‌ای و مرغ' },
-  { id: 'sandwich', category: 'ساندویچ', name: 'ساندویچ مرغ گریل', text: 'نان تازه، مرغ گریل، کاهو و سس مخصوص' },
-  { id: 'pesto', category: 'پاستا', name: 'پاستا پستو', text: 'پنه با سس ریحان، مغز کاج و پارمزان' },
-]
-const filter = ref('همه')
-const visible = computed(() => items.filter(i => filter.value === 'همه' || i.category === filter.value))
-const cart = ref<Record<string, number>>({})
-const selected = computed(() => items.filter(i => cart.value[i.id]))
-const count = computed(() => selected.value.reduce((sum, i) => sum + (cart.value[i.id] || 0), 0))
+import type { MenuProduct, MenuResponse } from '~/composables/useMenuCart'
+
+const { cart, change, count } = useMenuCart()
+const cartProducts = ref<MenuProduct[]>([])
+const cartStatus = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
+const selected = computed(() => cartProducts.value.filter(item => cart.value[item.slug]))
 const fa = (n: number) => n.toLocaleString('fa-IR')
+
 const modal = ref<HTMLDialogElement>()
 const panel = ref('')
 const account = ref('')
@@ -19,16 +14,31 @@ const title = computed(() => account.value ? 'حساب من' : 'ورود یا ث
 function open(name: string) {
   panel.value = name
   modal.value?.showModal()
+  if (name === 'سبد خرید' && count.value) void loadCart()
 }
-function change(id: string, delta: number) {
-  cart.value[id] = Math.max(0, (cart.value[id] || 0) + delta)
-  try { localStorage.setItem('kishin-cart', JSON.stringify(cart.value)) } catch {}
+provide('open-catering', () => open('پذیرایی'))
+
+async function loadCart() {
+  cartStatus.value = 'pending'
+  try {
+    const { data } = await $fetch<MenuResponse>('/api/v1/menu')
+    cartProducts.value = data.flatMap(category => category.products)
+    const published = new Set(cartProducts.value.map(item => item.slug))
+    for (const slug of Object.keys(cart.value)) {
+      if (!published.has(slug)) change(slug, -cart.value[slug]!)
+    }
+    cartStatus.value = 'success'
+  } catch {
+    cartStatus.value = 'error'
+  }
 }
+
 onMounted(async () => {
   try {
-    const saved = JSON.parse(localStorage.getItem('kishin-cart') || '{}')
-    for (const { id } of items) {
-      if (Number.isSafeInteger(saved[id]) && saved[id] > 0) cart.value[id] = saved[id]
+    const saved: unknown = JSON.parse(localStorage.getItem('kishin-cart') || '{}')
+    if (saved && typeof saved === 'object') {
+      cart.value = Object.fromEntries(Object.entries(saved)
+        .filter(([slug, quantity]) => /^[a-z0-9-]+$/.test(slug) && Number.isSafeInteger(quantity) && quantity > 0))
     }
   } catch {}
   const me = await $fetch<{ data: { phone: string } }>('/api/v1/auth/me').catch(() => null)
@@ -39,12 +49,12 @@ onMounted(async () => {
 <template>
   <div class="page">
     <header>
-      <a href="#" aria-label="خانه کیشین"><picture>
+      <NuxtLink to="/" aria-label="خانه کیشین"><picture>
         <source media="(prefers-color-scheme: dark)" srcset="/kishin/wordLight.png">
         <img class="logo" src="/kishin/wordDark.png" alt="کیشین">
-      </picture></a>
+      </picture></NuxtLink>
       <nav>
-        <a href="#menu">منوی غذا</a>
+        <NuxtLink to="/menu">منوی غذا</NuxtLink>
         <button @click="open('پذیرایی')">پذیرایی</button>
         <button @click="open('پیگیری سفارش')">پیگیری سفارش</button>
       </nav>
@@ -58,48 +68,7 @@ onMounted(async () => {
       </button>
     </header>
     <main>
-      <section class="hero">
-        <div class="copy">
-          <strong>آشپزخانه و کترینگ کیشین</strong>
-          <h1>از آشپزخانه‌ی ما<br><span>تا میز شما</span></h1>
-          <p>پیتزا، پاستا و ساندویچ برای یک نفر یا یک مهمانی</p>
-          <div class="actions">
-            <a class="primary" href="#menu">دیدن منو
-              <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
-            </a>
-            <button class="outline" @click="open('پذیرایی')">سفارش گروهی</button>
-          </div>
-        </div>
-        <picture class="art">
-          <source media="(prefers-color-scheme: dark)" srcset="/kishin/heroDark.png">
-          <img src="/kishin/heroLight.png" width="636" height="636" alt="پاستای پیچیده دور چنگال" fetchpriority="high">
-        </picture>
-      </section>
-      <section id="menu">
-        <div class="heading">
-          <h2>امروز چی می‌چسبه؟</h2>
-          <div class="filters" role="group" aria-label="دسته‌بندی غذا">
-            <button v-for="name in filters" :key="name" :aria-pressed="filter === name" @click="filter = name">{{ name }}</button>
-          </div>
-        </div>
-        <div class="grid">
-          <article v-for="item in visible" :key="item.id">
-            <DishArt :dish="item.id" />
-            <h3>{{ item.name }}</h3>
-            <p>{{ item.text }}</p>
-            <div class="row">
-              <a href="tel:01332772501">استعلام قیمت</a>
-              <div class="step">
-                <button :aria-label="'افزودن ' + item.name" @click="change(item.id, 1)">+</button>
-                <template v-if="cart[item.id]">
-                  {{ fa(cart[item.id]!) }}
-                  <button :aria-label="'کاهش ' + item.name" @click="change(item.id, -1)">−</button>
-                </template>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
+      <NuxtPage />
     </main>
     <footer>
       <div class="brand">
@@ -107,6 +76,7 @@ onMounted(async () => {
         <picture><source media="(prefers-color-scheme: dark)" srcset="/kishin/wordLight.png"><img width="153" src="/kishin/wordDark.png" alt="کیشین"></picture>
       </div>
       <div class="mobile">
+        <NuxtLink to="/menu">منو</NuxtLink>
         <button @click="open(title)">{{ title }}</button>
         <button @click="open('پیگیری سفارش')">پیگیری سفارش</button>
       </div>
@@ -123,19 +93,26 @@ onMounted(async () => {
         <AccountForm v-if="panel === 'ورود یا ثبت‌نام' || panel === 'حساب من'" v-model="account" @done="modal?.close()" />
         <template v-else-if="panel === 'سبد خرید' && !count">
           <p>سبد خرید شما خالی است.</p>
-          <a class="primary" href="#menu" @click="modal?.close()">دیدن منو</a>
+          <NuxtLink class="primary" to="/menu" @click="modal?.close()">دیدن منو</NuxtLink>
         </template>
         <template v-else>
           <template v-if="panel === 'سبد خرید'">
-            <div v-for="item in selected" :key="item.id" class="row">
-              {{ item.name }}
-              <div class="step">
-                <button :aria-label="'افزودن ' + item.name" @click="change(item.id, 1)">+</button>
-                {{ fa(cart[item.id]!) }}
-                <button :aria-label="'کاهش ' + item.name" @click="change(item.id, -1)">−</button>
+            <p v-if="cartStatus === 'pending'" role="status">در حال بررسی سبد خرید…</p>
+            <template v-else-if="cartStatus === 'error'">
+              <p role="alert">بارگیری سبد خرید ممکن نشد.</p>
+              <button class="outline" type="button" @click="loadCart">تلاش دوباره</button>
+            </template>
+            <template v-else>
+              <div v-for="item in selected" :key="item.slug" class="row">
+                <span>{{ item.name }} <small v-if="!item.is_available">(ناموجود)</small></span>
+                <div class="step">
+                  <button :disabled="!item.is_available" :aria-label="'افزودن ' + item.name" @click="change(item.slug, 1)">+</button>
+                  {{ fa(cart[item.slug]!) }}
+                  <button :aria-label="'کاهش ' + item.name" @click="change(item.slug, -1)">−</button>
+                </div>
               </div>
-            </div>
-            <p>برای دریافت قیمت و ثبت نهایی سفارش با آشپزخانه تماس بگیرید.</p>
+              <p>برای ثبت نهایی سفارش با آشپزخانه تماس بگیرید.</p>
+            </template>
           </template>
           <p v-else-if="panel === 'پذیرایی'">برای هماهنگی منوی مهمانی، تعداد مهمان‌ها و زمان تحویل با ما تماس بگیرید.</p>
           <p v-else>برای پیگیری تلفنی سفارش، شماره موبایلی را که با آن سفارش داده‌اید اعلام کنید.</p>

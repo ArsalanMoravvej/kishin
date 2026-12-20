@@ -1,5 +1,6 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
+  runtimeConfig: { menuApiBase: 'http://localhost:8080' },
   css: ['~/landing.css'],
   devtools: { enabled: false },
   app: {
