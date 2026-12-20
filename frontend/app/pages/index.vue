@@ -1,4 +1,16 @@
 <script setup lang="ts">
+import type { MenuProduct } from '~/composables/useMenuCart'
+
+const config = useRuntimeConfig()
+const { data, error } = await useFetch<{ data: MenuProduct[] }>('/api/v1/menu/featured', {
+  key: 'featured-menu',
+  baseURL: import.meta.server ? config.menuApiBase : undefined,
+  timeout: 2500,
+  retry: 0,
+})
+const featured = computed(() => error.value ? [] : data.value?.data ?? [])
+const fa = (n: number) => n.toLocaleString('fa-IR')
+
 const openCatering = inject<() => void>('open-catering')
 </script>
 
@@ -19,5 +31,23 @@ const openCatering = inject<() => void>('open-catering')
       <source media="(prefers-color-scheme: dark)" srcset="/kishin/heroDark.png">
       <img src="/kishin/heroLight.png" width="636" height="636" alt="پاستای پیچیده دور چنگال" fetchpriority="high">
     </picture>
+  </section>
+
+  <section v-if="featured.length" class="featured-menu" aria-labelledby="featured-title">
+    <div class="featured-heading">
+      <h2 id="featured-title">پیشنهادهای کیشین</h2>
+      <NuxtLink class="featured-menu-link" to="/menu">دیدن همهٔ غذاها <span aria-hidden="true">←</span></NuxtLink>
+    </div>
+
+    <div class="grid">
+      <article v-for="item in featured" :key="item.slug">
+        <NuxtLink class="featured-card" :to="{ path: '/menu', hash: '#dish-' + item.slug }">
+          <MenuProductArt :item="item" />
+          <h3>{{ item.name }}</h3>
+          <p>{{ item.description }}</p>
+          <span class="featured-price">{{ fa(item.price_toman) }} تومان</span>
+        </NuxtLink>
+      </article>
+    </div>
   </section>
 </template>

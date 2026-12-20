@@ -63,8 +63,7 @@ const fa = (n: number) => n.toLocaleString('fa-IR')
         <h2 :id="'category-' + category.slug">{{ category.name }}</h2>
         <div class="grid">
           <article v-for="item in category.products" :id="'dish-' + item.slug" :key="item.slug">
-            <img v-if="item.image_url" class="tile menu-image" :src="item.image_url" alt="" loading="lazy">
-            <DishArt v-else :dish="['pizza', 'alfredo', 'sandwich', 'pesto'].includes(item.slug) ? item.slug : category.slug" />
+            <MenuProductArt :item="item" :category="category.slug" />
             <h3>{{ item.name }}</h3>
             <p>{{ item.description }}</p>
             <div class="row menu-price">
