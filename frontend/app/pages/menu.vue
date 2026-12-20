@@ -4,6 +4,11 @@ import type { MenuResponse } from '~/composables/useMenuCart'
 useHead({ title: 'منوی غذا | کیشین' })
 
 const config = useRuntimeConfig()
+const sortOptions = [
+  { value: 'sort_order', label: 'ترتیب منو' },
+  { value: 'price_toman', label: 'کمترین قیمت' },
+  { value: '-price_toman', label: 'بیشترین قیمت' },
+]
 const productSort = ref('sort_order')
 const categorySlug = ref('')
 const { cart, change } = useMenuCart()
@@ -35,14 +40,15 @@ const fa = (n: number) => n.toLocaleString('fa-IR')
           </button>
         </template>
       </div>
-      <label class="menu-sort">
-        مرتب‌سازی
-        <select v-model="productSort">
-          <option value="sort_order">ترتیب منو</option>
-          <option value="price_toman">کمترین قیمت</option>
-          <option value="-price_toman">بیشترین قیمت</option>
-        </select>
-      </label>
+      <fieldset class="menu-sort">
+        <legend>مرتب‌سازی</legend>
+        <div class="sort-options">
+          <label v-for="option in sortOptions" :key="option.value">
+            <input v-model="productSort" type="radio" name="product-sort" :value="option.value">
+            <span>{{ option.label }}</span>
+          </label>
+        </div>
+      </fieldset>
     </div>
 
     <div v-if="error" class="menu-message">

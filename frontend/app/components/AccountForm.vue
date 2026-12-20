@@ -8,6 +8,21 @@ const message = ref('')
 const pending = ref(false)
 const remaining = ref(0)
 const codeInput = ref<HTMLInputElement>()
+const phoneInput = ref<HTMLInputElement>()
+const fieldError = ref('')
+
+function normalizeDigits(value: string) {
+  return value.replace(/[۰-۹٠-٩]/g, digit => String('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'.indexOf(digit) % 10))
+}
+
+async function editPhone() {
+  sent.value = false
+  code.value = ''
+  message.value = ''
+  fieldError.value = ''
+  await nextTick()
+  phoneInput.value?.select()
+}
 let timer: ReturnType<typeof setInterval> | undefined
 
 function startCooldown(seconds: number) {
@@ -24,8 +39,20 @@ onUnmounted(() => clearInterval(timer))
 async function submit(resend = false) {
   if (pending.value) return
   const step = account.value ? 'logout' : sent.value && !resend ? 'verify' : 'otp'
-  pending.value = true
   message.value = ''
+  fieldError.value = ''
+  if (step === 'otp' && !/^09[0-9]{9}$/.test(normalizeDigits(phone.value))) {
+    fieldError.value = 'شماره موبایل ۱۱ رقمی را با ۰۹ وارد کنید.'
+    phoneInput.value?.focus()
+    return
+  }
+  if (step === 'verify' && !/^[0-9]{6}$/.test(normalizeDigits(code.value))) {
+    fieldError.value = 'کد تأیید را به‌صورت شش رقم وارد کنید.'
+    codeInput.value?.focus()
+    return
+  }
+
+  pending.value = true
   try {
     const me = await $fetch<{ data?: { phone: string } }>('/api/v1/auth/me', { ignoreResponseError: true })
     if ((me.data?.phone || '') !== account.value) {
@@ -63,25 +90,30 @@ async function submit(resend = false) {
 </script>
 
 <template>
-  <form @submit.prevent="submit()">
+  <form novalidate @submit.prevent="submit()">
     <p v-if="account">شماره موبایل شما <bdi dir="ltr">{{ account }}</bdi></p>
     <template v-else>
       <label v-if="!sent">شماره موبایل
-        <input v-model.trim="phone" type="tel" autocomplete="tel" required maxlength="11" :disabled="pending" placeholder="۰۹۱۲۱۲۳۴۵۶۷">
+        <input ref="phoneInput" v-model.trim="phone" type="tel" dir="ltr" autocomplete="tel" required maxlength="11" :disabled="pending"
+          :aria-invalid="!!fieldError" :aria-describedby="fieldError ? 'auth-field-error' : undefined"
+          placeholder="۰۹۱۲۱۲۳۴۵۶۷" @input="fieldError = ''">
       </label>
       <template v-else>
-        <div class="row">
+        <div class="auth-phone">
           <bdi dir="ltr">{{ phone }}</bdi>
-          <button type="button" :disabled="pending" @click="sent = false; code = ''; message = ''">ویرایش شماره</button>
+          <button class="edit-phone" type="button" :disabled="pending" @click="editPhone">ویرایش شماره</button>
         </div>
         <label>کد تأیید شش‌رقمی
-          <input ref="codeInput" v-model.trim="code" inputmode="numeric" autocomplete="one-time-code" required minlength="6" maxlength="6" dir="ltr" :disabled="pending">
+          <input ref="codeInput" v-model.trim="code" inputmode="numeric" autocomplete="one-time-code" required minlength="6" maxlength="6" dir="ltr" :disabled="pending"
+            :aria-invalid="!!fieldError" :aria-describedby="fieldError ? 'auth-field-error' : undefined" @input="fieldError = ''">
         </label>
+        <p v-if="fieldError" id="auth-field-error" class="auth-field-error" role="alert">{{ fieldError }}</p>
         <button type="button" :disabled="pending || remaining > 0" @click="submit(true)">
           {{ remaining ? 'ارسال دوباره تا ' + remaining.toLocaleString('fa-IR') + ' ثانیه دیگر' : 'ارسال دوباره کد' }}
         </button>
       </template>
     </template>
+    <p v-if="!sent && fieldError" id="auth-field-error" class="auth-field-error" role="alert">{{ fieldError }}</p>
     <p role="status">{{ message }}</p>
     <button class="primary" :disabled="pending">{{ pending ? 'لطفاً صبر کنید…' : account ? 'خروج از حساب' : sent ? 'تأیید و ورود' : 'دریافت کد تأیید' }}</button>
   </form>

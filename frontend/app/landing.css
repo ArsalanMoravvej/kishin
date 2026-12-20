@@ -74,7 +74,7 @@ h3 {font-size:clamp(16px,1.4vw,20px)}
 article p {font-size:14px;font-weight:400}
 article .row {margin-top:auto;flex-wrap:wrap;gap:8px;font-weight:700}
 .step {gap:10px}
-.step button,.inside .row>button {width:44px;height:44px;font:400 27px/1 var(--font)}
+.step button,.dialog-close {width:44px;height:44px;font:400 27px/1 var(--font)}
 footer {margin:96px 0 74px;border-top:1px solid var(--line);padding-top:40px}
 .brand {gap:24px}
 .contacts {display:grid;line-height:2}
@@ -147,8 +147,24 @@ form p:empty {display:none}
 .menu-intro h1 { font-size: clamp(42px, 6vw, 82px); }
 .menu-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-block: 16px; border-block: 1px solid var(--line); }
 .menu-toolbar .filters { flex-wrap: wrap; }
-.menu-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.menu-sort select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 100px; padding: 8px 14px; cursor: pointer; }
+.menu-sort { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
+.menu-sort legend { padding: 0; margin-bottom: 4px; font-size: 14px; color: var(--muted); }
+.sort-options { display: flex; flex-wrap: wrap; gap: 4px; }
+.sort-options label { position: relative; cursor: pointer; }
+.sort-options input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+}
+.sort-options span { display: block; padding: 7px 12px; border: 1px solid transparent; border-radius: 100px; font-size: 14px; }
+.sort-options input:checked + span { background: var(--chip); border-color: var(--line); font-weight: 700; }
+.sort-options input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.auth-phone { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-radius: 16px; background: var(--chip); }
+.edit-phone { color: var(--accent); padding: 6px 4px; font-weight: 700; white-space: nowrap; }
+.auth-field-error { color: var(--accent); font-size: 14px; }
+form input[aria-invalid="true"] { border-color: var(--accent); }
 .menu-sections { display: grid; gap: 48px; margin-top: 32px; }
 .menu-sections h2 { margin-bottom: 16px; }
 .menu-sections article { min-width: 0; scroll-margin-top: 24px; }

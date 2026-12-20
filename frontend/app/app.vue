@@ -89,7 +89,7 @@ onMounted(async () => {
     </footer>
     <dialog ref="modal" aria-labelledby="dialog-title" @click.self="modal?.close()" @close="panel = ''">
       <div class="inside">
-        <div class="row"><h3 id="dialog-title">{{ panel }}</h3><button aria-label="بستن" @click="modal?.close()">×</button></div>
+        <div class="row"><h3 id="dialog-title">{{ panel }}</h3><button class="dialog-close" type="button" aria-label="بستن" @click="modal?.close()">×</button></div>
         <AccountForm v-if="panel === 'ورود یا ثبت‌نام' || panel === 'حساب من'" v-model="account" @done="modal?.close()" />
         <template v-else-if="panel === 'سبد خرید' && !count">
           <p>سبد خرید شما خالی است.</p>
