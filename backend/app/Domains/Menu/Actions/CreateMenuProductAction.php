@@ -2,7 +2,7 @@
 
 namespace App\Domains\Menu\Actions;
 
-use App\Domains\Menu\Data\CreateMenuProductData;
+use App\Domains\Menu\Data\MenuProductData;
 use App\Domains\Ship\Actions\ParentAction;
 use App\Models\MenuCategory;
 use App\Models\MenuProduct;
@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 
 final class CreateMenuProductAction extends ParentAction
 {
-    public function handle(string $categorySlug, CreateMenuProductData $data): MenuProduct
+    public function handle(string $categorySlug, MenuProductData $data): MenuProduct
     {
         return DB::transaction(function () use ($categorySlug, $data): MenuProduct {
             $category = MenuCategory::query()->where('slug', $categorySlug)->lockForUpdate()->first();

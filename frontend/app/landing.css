@@ -196,3 +196,17 @@ form input[aria-invalid="true"] { border-color: var(--accent); }
 @media (max-width: 980px) {
   .featured-menu .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.staff-workspace { padding-bottom: 56px; }
+.staff-header { border-bottom: 1px solid var(--line); gap: 16px; }
+.staff-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.staff-heading a { color: var(--muted); font-size: 14px; }
+.staff-tag { display: inline-flex; align-items: center; border-radius: 100px; background: var(--chip); color: var(--accent); padding: 3px 12px; font-size: 13px; font-weight: 700; }
+.staff-account-link { justify-self: start; padding: 6px 14px; }
+.login .staff-tag { margin-inline-start: 4px; }
+.staff-header .login { margin-inline: auto 0; }
+@media (max-width: 760px) {
+  .staff-header .logo { width: clamp(68px, 22vw, 110px); }
+  .staff-header .staff-heading a { font-size: 12px; }
+  .staff-header .login, .staff-header .staff-tag { min-width: 0; }
+}

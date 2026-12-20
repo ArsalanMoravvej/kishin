@@ -10,6 +10,8 @@ const fa = (n: number) => n.toLocaleString('fa-IR')
 const modal = ref<HTMLDialogElement>()
 const panel = ref('')
 const { account, canManageMenu, refreshAccount } = useKishinAccount()
+const route = useRoute()
+const adminWorkspace = computed(() => route.path === '/admin' || route.path.startsWith('/admin/'))
 const title = computed(() => account.value ? 'حساب من' : 'ورود یا ثبت‌نام')
 function open(name: string) {
   panel.value = name
@@ -52,13 +54,17 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="page">
-    <header>
+  <div class="page" :class="{ 'staff-workspace': adminWorkspace }">
+    <header :class="{ 'staff-header': adminWorkspace }">
       <NuxtLink to="/" aria-label="خانه کیشین"><picture>
         <source media="(prefers-color-scheme: dark)" srcset="/kishin/wordLight.png">
         <img class="logo" src="/kishin/wordDark.png" alt="کیشین">
       </picture></NuxtLink>
-      <nav>
+      <div v-if="adminWorkspace" class="staff-heading">
+        <span class="staff-tag">پنل مدیریت</span>
+        <NuxtLink to="/menu">بازگشت به منوی مشتریان <span aria-hidden="true">←</span></NuxtLink>
+      </div>
+      <nav v-else>
         <NuxtLink to="/menu">منوی غذا</NuxtLink>
         <NuxtLink v-if="canManageMenu" to="/admin/menu">مدیریت منو</NuxtLink>
         <button @click="open('پذیرایی')">پذیرایی</button>
@@ -66,9 +72,10 @@ onMounted(async () => {
       </nav>
       <button class="login" :aria-label="title" @click="open(title)">
         <span>{{ title }}</span>
+        <span v-if="canManageMenu" class="staff-tag">مدیر</span>
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
       </button>
-      <button class="bag" @click="open('سبد خرید')">
+      <button v-if="!adminWorkspace" class="bag" @click="open('سبد خرید')">
         <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8zM9 8a3 3 0 0 1 6 0"/></svg>
         سبد خرید <b aria-live="polite">{{ fa(count) }}</b>
       </button>
@@ -76,7 +83,7 @@ onMounted(async () => {
     <main>
       <NuxtPage />
     </main>
-    <footer>
+    <footer v-if="!adminWorkspace">
       <div class="brand">
         <picture><source media="(prefers-color-scheme: dark)" srcset="/kishin/badgeLight.png"><img width="104" src="/kishin/badgeDark.png" alt="Kishin"></picture>
         <picture><source media="(prefers-color-scheme: dark)" srcset="/kishin/wordLight.png"><img width="153" src="/kishin/wordDark.png" alt="کیشین"></picture>
@@ -97,7 +104,10 @@ onMounted(async () => {
     <dialog ref="modal" aria-labelledby="dialog-title" @click.self="modal?.close()" @close="panel = ''">
       <div class="inside">
         <div class="row"><h3 id="dialog-title">{{ panel }}</h3><button class="dialog-close" type="button" aria-label="بستن" @click="modal?.close()">×</button></div>
-        <AccountForm v-if="panel === 'ورود یا ثبت‌نام' || panel === 'حساب من'" v-model="account" @done="closeAccount" />
+        <template v-if="panel === 'ورود یا ثبت‌نام' || panel === 'حساب من'">
+          <NuxtLink v-if="canManageMenu" class="staff-tag staff-account-link" to="/admin/menu" @click="modal?.close()">مدیریت منو ←</NuxtLink>
+          <AccountForm v-model="account" @done="closeAccount" />
+        </template>
         <template v-else-if="panel === 'سبد خرید' && !count">
           <p>سبد خرید شما خالی است.</p>
           <NuxtLink class="primary" to="/menu" @click="modal?.close()">دیدن منو</NuxtLink>

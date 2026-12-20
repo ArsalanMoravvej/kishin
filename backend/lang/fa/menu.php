@@ -6,6 +6,7 @@ return [
     'invalid_access_arguments' => 'شماره موبایل معتبر و نوع دسترسی grant یا revoke را وارد کنید.',
     'verified_account_required' => 'حساب معتبر برای این شماره موبایل پیدا نشد.',
     'access_updated' => 'دسترسی مدیریت منو به‌روزرسانی شد.',
+    'product_missing' => 'غذا پیدا نشد.',
     'category_missing' => 'دسته‌بندی پیدا نشد.',
     'product_name_invalid' => 'نام غذا را وارد کنید. نام حداکثر ۲۵۵ نویسه باشد.',
     'product_description_invalid' => 'توضیحات غذا را وارد کنید. توضیحات حداکثر ۲۰۰۰ نویسه باشد.',

@@ -4,7 +4,7 @@ namespace App\Domains\Menu\Data;
 
 use App\Domains\Ship\Data\ParentData;
 
-final class CreateMenuProductData extends ParentData
+final class MenuProductData extends ParentData
 {
     public function __construct(
         public readonly string $name,

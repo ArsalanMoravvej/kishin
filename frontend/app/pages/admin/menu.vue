@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import type { MenuProduct, MenuResponse } from '~/composables/useMenuCart'
+import type { MenuProduct } from '~/composables/useMenuCart'
 
 useHead({ title: 'مدیریت منو | کیشین', meta: [{ name: 'robots', content: 'noindex' }] })
 
 const { canManageMenu, accountStatus, refreshAccount } = useKishinAccount()
 const openAccount = inject<() => void>('open-account')
-const { data, status, error, refresh } = useFetch<MenuResponse>('/api/v1/menu', {
+type AdminProduct = MenuProduct & { is_published: boolean }
+type AdminCategory = { slug: string, name: string, is_published: boolean, products: AdminProduct[] }
+
+const { data, status, error, refresh, clear } = useFetch<{ data: AdminCategory[] }>('/api/v1/admin/menu', {
   key: 'menu-admin-categories',
   server: false,
   immediate: false,
 })
 watch(canManageMenu, allowed => {
-  if (allowed && status.value === 'idle') void refresh()
+  if (allowed) void refresh()
+  else clear()
 }, { immediate: true })
 
 const categories = computed(() => data.value?.data ?? [])
@@ -26,13 +30,42 @@ const draft = reactive({
 })
 const errors = ref<Record<string, string[]>>({})
 const failure = ref('')
-const created = ref<(MenuProduct & { is_published: boolean }) | null>(null)
+const saved = ref<{ product: AdminProduct, edited: boolean, publiclyVisible: boolean } | null>(null)
+const editingSlug = ref<string | null>(null)
+const nameInput = ref<HTMLInputElement>()
 const saving = ref(false)
+const fa = (price: number) => price.toLocaleString('fa-IR')
+
+function resetForm() {
+  editingSlug.value = null
+  errors.value = {}
+  failure.value = ''
+  Object.assign(draft, { name: '', description: '', price_toman: '', image_url: '', is_published: false, is_available: true })
+}
+
+async function startEditing(category: AdminCategory, product: AdminProduct) {
+  editingSlug.value = product.slug
+  categorySlug.value = category.slug
+  errors.value = {}
+  failure.value = ''
+  saved.value = null
+  Object.assign(draft, {
+    name: product.name,
+    description: product.description,
+    price_toman: String(product.price_toman),
+    image_url: product.image_url ?? '',
+    is_published: product.is_published,
+    is_available: product.is_available,
+  })
+  await nextTick()
+  nameInput.value?.focus()
+}
 
 async function save() {
   if (!canManageMenu.value || saving.value) return
 
-  if (!categories.value.some(category => category.slug === categorySlug.value)) {
+  const category = categories.value.find(item => item.slug === categorySlug.value)
+  if (!category) {
     errors.value = { category: ['یک دسته‌بندی انتخاب کنید.'] }
     return
   }
@@ -40,7 +73,7 @@ async function save() {
   saving.value = true
   failure.value = ''
   errors.value = {}
-  created.value = null
+  saved.value = null
 
   try {
     const csrf = document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))?.slice(11)
@@ -50,17 +83,22 @@ async function save() {
       return
     }
 
-    const { data: product } = await $fetch<{ data: MenuProduct & { is_published: boolean } }>(
-      '/api/v1/admin/menu/categories/' + encodeURIComponent(categorySlug.value) + '/products',
-      {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(csrf) },
-        body: { ...draft, image_url: draft.image_url || null },
-        retry: 0,
-      },
-    )
-    created.value = product
-    Object.assign(draft, { name: '', description: '', price_toman: '', image_url: '', is_published: false, is_available: true })
+    const productSlug = editingSlug.value
+    const base = '/api/v1/admin/menu'
+    const endpoint = productSlug
+      ? base + '/products/' + encodeURIComponent(productSlug)
+      : base + '/categories/' + encodeURIComponent(category.slug) + '/products'
+
+    const { data: product } = await $fetch<{ data: AdminProduct }>(endpoint, {
+      method: productSlug ? 'PUT' : 'POST',
+      headers: { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(csrf) },
+      body: { ...draft, image_url: draft.image_url || null, ...(productSlug ? { category_slug: category.slug } : {}) },
+      retry: 0,
+    })
+    resetForm()
+    saved.value = { product, edited: !!productSlug, publiclyVisible: product.is_published && category.is_published }
+    await refresh()
+    await refreshNuxtData(['public-menu', 'featured-menu'])
   } catch (error) {
     const response = error as { status?: number, data?: { message?: string, errors?: Record<string, string[]> } }
     errors.value = response.data?.errors ?? {}
@@ -72,7 +110,7 @@ async function save() {
       failure.value = response.data?.message ?? 'دسترسی به مدیریت منو برقرار نیست.'
     } else if (!Object.keys(errors.value).length) {
       failure.value = response.status === 404
-        ? 'این دسته‌بندی پیدا نشد.'
+        ? response.data?.message || 'غذا یا دسته‌بندی پیدا نشد.'
         : 'ذخیرهٔ غذا ممکن نشد. دوباره تلاش کنید.'
     }
   } finally {
@@ -84,8 +122,8 @@ async function save() {
 <template>
   <section class="admin-menu" aria-labelledby="admin-menu-title">
     <div class="menu-intro">
-      <h1 id="admin-menu-title">افزودن غذا</h1>
-      <p>غذای جدید را به یکی از دسته‌بندی‌های منو اضافه کنید.</p>
+      <h1 id="admin-menu-title">مدیریت منو</h1>
+      <p>غذاها، قیمت‌ها و وضعیت انتشار را مدیریت کنید.</p>
     </div>
 
     <div class="admin-menu-panel">
@@ -103,24 +141,28 @@ async function save() {
         <p role="alert">بارگیری دسته‌بندی‌ها ممکن نشد.</p>
         <button class="outline" type="button" @click="refresh()">تلاش دوباره</button>
       </div>
-      <p v-else-if="status === 'idle' || status === 'pending'" role="status">در حال بارگیری دسته‌بندی‌ها…</p>
-      <p v-else-if="!categories.length">دسته‌بندی منتشرشده‌ای برای افزودن غذا وجود ندارد.</p>
+      <p v-else-if="!data && (status === 'idle' || status === 'pending')" role="status">در حال بارگیری دسته‌بندی‌ها…</p>
+      <p v-else-if="!categories.length">دسته‌بندی‌ای برای افزودن غذا وجود ندارد.</p>
 
       <form v-else novalidate @submit.prevent="save">
+        <div class="admin-form-heading">
+          <h2>{{ editingSlug ? 'ویرایش غذا' : 'افزودن غذا' }}</h2>
+          <button v-if="editingSlug" class="outline" type="button" :disabled="saving" @click="resetForm">انصراف از ویرایش</button>
+        </div>
         <fieldset class="admin-fields" :disabled="saving">
           <fieldset class="menu-sort">
             <legend>دسته‌بندی</legend>
             <div class="sort-options">
               <label v-for="category in categories" :key="category.slug">
                 <input v-model="categorySlug" type="radio" name="category" :value="category.slug" aria-describedby="category-error">
-                <span>{{ category.name }}</span>
+                <span>{{ category.name }}{{ category.is_published ? '' : ' (پنهان)' }}</span>
               </label>
             </div>
             <p id="category-error" class="auth-field-error">{{ errors.category?.[0] }}</p>
           </fieldset>
 
           <label>نام غذا
-            <input v-model.trim="draft.name" maxlength="255" required :aria-invalid="!!errors.name" aria-describedby="name-error">
+            <input ref="nameInput" v-model.trim="draft.name" maxlength="255" required :aria-invalid="!!errors.name" aria-describedby="name-error">
             <span id="name-error" class="auth-field-error">{{ errors.name?.[0] }}</span>
           </label>
           <label>توضیحات
@@ -148,14 +190,34 @@ async function save() {
         <div v-else-if="Object.keys(errors).length" class="auth-field-error" role="alert">
           {{ errors.category?.[0] || 'خطاهای فرم را برطرف کنید.' }}
         </div>
-        <div v-if="created" class="admin-result" role="status">
-          <p>«{{ created.name }}» {{ created.is_published ? 'در منو منتشر شد.' : 'به‌صورت پیش‌نویس ذخیره شد.' }}</p>
-          <NuxtLink v-if="created.is_published" :to="{ path: '/menu', hash: '#dish-' + created.slug }">دیدن غذا در منو ←</NuxtLink>
+        <div v-if="saved" class="admin-result" role="status">
+          <p>«{{ saved.product.name }}» {{ saved.edited ? 'به‌روزرسانی شد.' : saved.publiclyVisible ? 'در منو منتشر شد.' : 'ذخیره شد.' }}</p>
+          <NuxtLink v-if="saved.publiclyVisible" :to="{ path: '/menu', hash: '#dish-' + saved.product.slug }">دیدن غذا در منو ←</NuxtLink>
         </div>
 
-        <button class="primary" type="submit" :disabled="saving">{{ saving ? 'در حال ذخیره…' : 'ذخیرهٔ غذا' }}</button>
+        <button class="primary" type="submit" :disabled="saving">{{ saving ? 'در حال ذخیره…' : editingSlug ? 'ذخیرهٔ تغییرات' : 'ذخیرهٔ غذا' }}</button>
       </form>
     </div>
+
+    <section v-if="canManageMenu && categories.length" class="admin-catalog" aria-labelledby="admin-catalog-title">
+      <h2 id="admin-catalog-title">غذاهای منو</h2>
+      <section v-for="category in categories" :key="category.slug" class="admin-category">
+        <h3>{{ category.name }} <small v-if="!category.is_published">پنهان</small></h3>
+        <p v-if="!category.products.length">غذایی در این دسته وجود ندارد.</p>
+        <ul v-else>
+          <li v-for="product in category.products" :key="product.slug">
+            <div class="admin-product-summary">
+              <strong>{{ product.name }}</strong>
+              <span>{{ fa(product.price_toman) }} تومان</span>
+            </div>
+            <div class="admin-product-actions">
+              <span class="admin-status">{{ product.is_published ? product.is_available ? 'موجود' : 'ناموجود' : 'پیش‌نویس' }}</span>
+              <button type="button" :disabled="saving" :aria-label="'ویرایش ' + product.name" @click="startEditing(category, product)">ویرایش</button>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </section>
   </section>
 </template>
 
@@ -171,4 +233,17 @@ textarea { display: block; width: 100%; min-height: 84px; border: 1px solid var(
 .admin-flags label { display: flex; align-items: center; gap: 8px; }
 .admin-flags input { width: 18px; height: 18px; accent-color: var(--accent); }
 .admin-result a { color: var(--accent); font-weight: 700; }
+.admin-form-heading, .admin-product-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.admin-form-heading { justify-content: space-between; }
+.admin-form-heading .outline { min-height: 36px; font-size: 13px; padding-inline: 12px; }
+.admin-catalog { display: grid; gap: 16px; margin-block: 36px; }
+.admin-category { border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px; }
+.admin-category h3 small { color: var(--muted); font-weight: 400; }
+.admin-category ul { padding: 0; margin: 0; list-style: none; }
+.admin-category li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-block: 12px; border-top: 1px solid var(--line); }
+.admin-category h3 { margin-bottom: 8px; }
+.admin-product-summary { display: grid; gap: 2px; }
+.admin-product-summary strong { color: var(--ink); }
+.admin-product-summary span, .admin-status { color: var(--muted); font-size: 13px; }
+.admin-product-actions button { padding: 6px 12px; background: var(--chip); border-radius: 100px; font-weight: 700; }
 </style>

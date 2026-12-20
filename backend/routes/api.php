@@ -4,9 +4,11 @@ use App\Domains\Auth\Http\Controllers\LogoutController;
 use App\Domains\Auth\Http\Controllers\MeController;
 use App\Domains\Auth\Http\Controllers\OtpController;
 use App\Domains\Auth\Http\Controllers\VerifyController;
+use App\Domains\Menu\Http\Controllers\AdminMenuController;
 use App\Domains\Menu\Http\Controllers\CreateMenuProductController;
 use App\Domains\Menu\Http\Controllers\FeaturedMenuController;
 use App\Domains\Menu\Http\Controllers\MenuController;
+use App\Domains\Menu\Http\Controllers\UpdateMenuProductController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1/auth')->name('auth.')->middleware('web')->group(function () {
@@ -22,5 +24,7 @@ Route::prefix('v1/menu')->name('menu.')->group(function () {
 });
 
 Route::prefix('v1/admin/menu')->name('admin.menu.')->middleware('web')->group(function () {
+    Route::get('/', AdminMenuController::class)->name('index');
+    Route::put('products/{productSlug}', UpdateMenuProductController::class)->name('products.update');
     Route::post('categories/{categorySlug}/products', CreateMenuProductController::class)->name('products.store');
 });
