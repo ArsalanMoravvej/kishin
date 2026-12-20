@@ -2,19 +2,11 @@
 
 namespace App\Domains\Auth\Notifications;
 
-use App\Domains\Ship\Notifications\ParentNotification;
-
-final class RegistrationCode extends ParentNotification
+final class RegistrationCode extends ParentPhoneCode
 {
-    public function __construct(
-        private readonly string $code,
-        private readonly int $seconds,
-    ) {}
-
-    /** @return list<string> */
-    public function via(object $notifiable): array
+    public function subject(): string
     {
-        return ['sms'];
+        return __('auth.code_subject');
     }
 
     public function toSms(object $notifiable): string
