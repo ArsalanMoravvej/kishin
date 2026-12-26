@@ -3,6 +3,7 @@ export interface MenuProduct {
   name: string
   description: string
   image_url: string | null
+  image_urls: string[]
   price_toman: number
   is_available: boolean
 }

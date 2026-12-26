@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">KISHIN · خوراک شما</title>
+  <style>
+    .mark { color: #24231d }
+    @media (prefers-color-scheme: dark) { .mark { color: #f7f5ea } }
+  </style>
+  <g class="mark">
+    <g transform="translate(9 -12) scale(.92)">
+      <path d="M92 84V77a36 36 0 0 1 72 0v7" fill="none" stroke="currentColor" stroke-width="4.1" stroke-linecap="round"/>
+      <path fill="currentColor" d="M124 85c-14-11-3-22 3-33 0 8 1 11 4 14 3-2 5-5 6-9 1 6 5 11 5 17 0 5-3 9-8 12 3-6 1-10-2-13-1 5-4 7-6 9 0-3-1-5-2-6-2 3-2 6 0 9Z"/>
+      <path fill="currentColor" d="M90 92h23v2c-5 0-7 2-7 7v31l29-25c10-9 18-15 30-15v2c-10 3-16 8-25 16l-20 19c13-2 22 3 30 18l10 18c4 7 7 9 13 10v2h-13c-8 0-11-4-16-12l-9-15c-8-14-15-18-25-16l-4 4v14l-10-11v-40c0-5-2-7-6-7Z"/>
+      <path fill="currentColor" d="M107 176c-10-2-17-10-18-18 10 2 16 8 18 18Zm-1-12c-10-3-17-10-18-19 10 3 17 9 18 19Zm4 12c0-9 5-16 13-19-1 9-5 16-13 19Z"/>
+    </g>
+    <g transform="translate(40 155) scale(1.24 1.29)" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M0 0v21M14 0 1 11l14 10M31 0v21M59 2c-3-3-13-4-13 3 0 6 14 4 14 11 0 7-10 7-15 3M75 0v21m0-11h15m0-10v21M106 0v21M125 21V0l17 21V0"/>
+    </g>
+    <path d="M40 203h31m114 0h31" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="79" cy="203" r="2" fill="currentColor"/>
+    <circle cx="177" cy="203" r="2" fill="currentColor"/>
+    <text x="128" y="208" text-anchor="middle" font-family="Tahoma, 'Geeza Pro', sans-serif" font-size="16" font-weight="700" fill="currentColor" direction="rtl">خوراک شما</text>
+  </g>
+</svg>

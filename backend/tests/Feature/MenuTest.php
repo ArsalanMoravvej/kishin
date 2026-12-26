@@ -44,6 +44,7 @@ final class MenuTest extends TestCase
                 'name' => 'مارگاریتا',
                 'description' => 'خمیر دست‌ساز',
                 'image_url' => null,
+                'image_urls' => [],
                 'price_toman' => 280000,
                 'is_available' => false,
             ])

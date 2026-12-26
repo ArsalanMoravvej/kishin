@@ -12,8 +12,7 @@ const dish = computed(() => knownDishes.includes(props.item.slug)
 <template>
   <img v-if="item.image_url" class="tile menu-image" :src="item.image_url" alt="" loading="lazy">
   <DishArt v-else-if="dish" :dish="dish" />
-  <picture v-else class="tile menu-art-placeholder">
-    <source media="(prefers-color-scheme: dark)" srcset="/kishin/badgeLight.png">
-    <img src="/kishin/badgeDark.png" alt="" loading="lazy">
-  </picture>
+  <div v-else class="tile menu-art-placeholder">
+    <img src="/kishin/brand-badge.svg" alt="" loading="lazy">
+  </div>
 </template>

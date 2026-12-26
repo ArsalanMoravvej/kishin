@@ -13,7 +13,7 @@ final class GetAdminMenuAction extends ParentAction
     public function handle(): Collection
     {
         return QueryBuilder::for(MenuCategory::class)
-            ->with(['products' => fn ($products) => $products->orderBy('sort_order')->orderBy('id')])
+            ->with(['products' => fn ($products) => $products->with('media')->orderBy('sort_order')->orderBy('id')])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();

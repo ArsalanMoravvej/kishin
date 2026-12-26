@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'photos_batch_invalid' => 'در هر بار یک تا چهار عکس انتخاب کنید.',
+    'photo_invalid' => 'هر عکس باید JPEG، PNG یا WebP و حداکثر ۲ مگابایت باشد.',
     'invalid_sort' => 'گزینهٔ مرتب‌سازی منو معتبر نیست.',
     'staff_only' => 'برای مدیریت منو دسترسی لازم را ندارید.',
     'invalid_access_arguments' => 'شماره موبایل معتبر و نوع دسترسی grant یا revoke را وارد کنید.',

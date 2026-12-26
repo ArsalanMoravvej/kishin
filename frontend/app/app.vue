@@ -56,10 +56,9 @@ onMounted(async () => {
 <template>
   <div class="page" :class="{ 'staff-workspace': adminWorkspace }">
     <header :class="{ 'staff-header': adminWorkspace }">
-      <NuxtLink to="/" aria-label="خانه کیشین"><picture>
-        <source media="(prefers-color-scheme: dark)" srcset="/kishin/wordLight.png">
-        <img class="logo" src="/kishin/wordDark.png" alt="کیشین">
-      </picture></NuxtLink>
+      <NuxtLink to="/" aria-label="خانه کیشین">
+        <img class="logo" src="/kishin/wordmark.svg" width="167" height="51" alt="کیشین">
+      </NuxtLink>
       <div v-if="adminWorkspace" class="staff-heading">
         <span class="staff-tag">پنل مدیریت</span>
         <NuxtLink to="/menu">بازگشت به منوی مشتریان <span aria-hidden="true">←</span></NuxtLink>
@@ -85,8 +84,8 @@ onMounted(async () => {
     </main>
     <footer v-if="!adminWorkspace">
       <div class="brand">
-        <picture><source media="(prefers-color-scheme: dark)" srcset="/kishin/badgeLight.png"><img width="104" src="/kishin/badgeDark.png" alt="Kishin"></picture>
-        <picture><source media="(prefers-color-scheme: dark)" srcset="/kishin/wordLight.png"><img width="153" src="/kishin/wordDark.png" alt="کیشین"></picture>
+        <img width="104" height="104" src="/kishin/brand-badge.svg" alt="نشان کیشین">
+        <img width="153" height="47" src="/kishin/wordmark.svg" alt="کیشین">
       </div>
       <div class="mobile">
         <NuxtLink to="/menu">منو</NuxtLink>

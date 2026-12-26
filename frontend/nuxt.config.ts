@@ -8,7 +8,10 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'fa', dir: 'rtl' },
       title: 'کیشین | آشپزخانه و کترینگ',
       meta: [{ name: 'description', content: 'منوی پیتزا، پاستا و ساندویچ کیشین برای سفارش تکی و پذیرایی از مهمان‌ها.' }],
-      link: [{ rel: 'icon', href: '/kishin/badgeDark.png' }],
+      link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+        { rel: 'icon', href: '/kishin/favicon.svg', type: 'image/svg+xml', sizes: 'any' },
+      ],
     },
   },
 })

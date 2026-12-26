@@ -5,7 +5,7 @@ useHead({ title: 'مدیریت منو | کیشین', meta: [{ name: 'robots', co
 
 const { canManageMenu, accountStatus, refreshAccount } = useKishinAccount()
 const openAccount = inject<() => void>('open-account')
-type AdminProduct = MenuProduct & { is_published: boolean }
+type AdminProduct = MenuProduct & { is_published: boolean, legacy_image_url: string | null }
 type AdminCategory = { slug: string, name: string, is_published: boolean, products: AdminProduct[] }
 
 const { data, status, error, refresh, clear } = useFetch<{ data: AdminCategory[] }>('/api/v1/admin/menu', {
@@ -32,11 +32,19 @@ const errors = ref<Record<string, string[]>>({})
 const failure = ref('')
 const saved = ref<{ product: AdminProduct, edited: boolean, publiclyVisible: boolean } | null>(null)
 const editingSlug = ref<string | null>(null)
+const editingProduct = computed(() => categories.value
+  .flatMap(category => category.products)
+  .find(product => product.slug === editingSlug.value))
 const nameInput = ref<HTMLInputElement>()
+const photoPicker = ref<{ selectionError: string }>()
+const photos = ref<File[]>([])
+const pendingUpload = ref<{ product: AdminProduct, edited: boolean, publiclyVisible: boolean } | null>(null)
 const saving = ref(false)
 const fa = (price: number) => price.toLocaleString('fa-IR')
 
 function resetForm() {
+  photos.value = []
+  pendingUpload.value = null
   editingSlug.value = null
   errors.value = {}
   failure.value = ''
@@ -44,6 +52,7 @@ function resetForm() {
 }
 
 async function startEditing(category: AdminCategory, product: AdminProduct) {
+  resetForm()
   editingSlug.value = product.slug
   categorySlug.value = category.slug
   errors.value = {}
@@ -53,7 +62,7 @@ async function startEditing(category: AdminCategory, product: AdminProduct) {
     name: product.name,
     description: product.description,
     price_toman: String(product.price_toman),
-    image_url: product.image_url ?? '',
+    image_url: product.legacy_image_url ?? '',
     is_published: product.is_published,
     is_available: product.is_available,
   })
@@ -62,10 +71,10 @@ async function startEditing(category: AdminCategory, product: AdminProduct) {
 }
 
 async function save() {
-  if (!canManageMenu.value || saving.value) return
+  if (!canManageMenu.value || saving.value || photoPicker.value?.selectionError) return
 
   const category = categories.value.find(item => item.slug === categorySlug.value)
-  if (!category) {
+  if (!category && !pendingUpload.value) {
     errors.value = { category: ['یک دسته‌بندی انتخاب کنید.'] }
     return
   }
@@ -83,35 +92,61 @@ async function save() {
       return
     }
 
-    const productSlug = editingSlug.value
+    const headers = { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(csrf) }
     const base = '/api/v1/admin/menu'
-    const endpoint = productSlug
-      ? base + '/products/' + encodeURIComponent(productSlug)
-      : base + '/categories/' + encodeURIComponent(category.slug) + '/products'
+    let result = pendingUpload.value
+    if (result === null && category) {
+      const productSlug = editingSlug.value
+      const endpoint = productSlug
+        ? base + '/products/' + encodeURIComponent(productSlug)
+        : base + '/categories/' + encodeURIComponent(category.slug) + '/products'
 
-    const { data: product } = await $fetch<{ data: AdminProduct }>(endpoint, {
-      method: productSlug ? 'PUT' : 'POST',
-      headers: { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(csrf) },
-      body: { ...draft, image_url: draft.image_url || null, ...(productSlug ? { category_slug: category.slug } : {}) },
-      retry: 0,
-    })
+      const { data: product } = await $fetch<{ data: AdminProduct }>(endpoint, {
+        method: productSlug ? 'PUT' : 'POST',
+        headers,
+        body: { ...draft, image_url: draft.image_url || null, ...(productSlug ? { category_slug: category.slug } : {}) },
+        retry: 0,
+      })
+      result = { product, edited: !!productSlug, publiclyVisible: product.is_published && category.is_published }
+    }
+
+    if (!result) return
+    if (photos.value.length) {
+      pendingUpload.value = result
+      const body = new FormData()
+      for (const file of photos.value) body.append('photos[]', file)
+
+      const { data: product } = await $fetch<{ data: AdminProduct }>(
+        base + '/products/' + encodeURIComponent(result.product.slug) + '/photos',
+        { method: 'POST', headers, body, retry: 0 },
+      )
+      result = { ...result, product }
+    }
+
     resetForm()
-    saved.value = { product, edited: !!productSlug, publiclyVisible: product.is_published && category.is_published }
+    saved.value = result
     await refresh()
     await refreshNuxtData(['public-menu', 'featured-menu'])
   } catch (error) {
     const response = error as { status?: number, data?: { message?: string, errors?: Record<string, string[]> } }
-    errors.value = response.data?.errors ?? {}
-    if (response.status === 419) {
-      await refreshAccount()
-      failure.value = 'نشست به‌روزرسانی شد. دوباره ذخیره کنید.'
-    } else if (response.status === 401 || response.status === 403) {
-      await refreshAccount()
-      failure.value = response.data?.message ?? 'دسترسی به مدیریت منو برقرار نیست.'
-    } else if (!Object.keys(errors.value).length) {
-      failure.value = response.status === 404
-        ? response.data?.message || 'غذا یا دسته‌بندی پیدا نشد.'
-        : 'ذخیرهٔ غذا ممکن نشد. دوباره تلاش کنید.'
+    if ([401, 403, 419].includes(response.status ?? 0)) await refreshAccount()
+
+    if (pendingUpload.value) {
+      const photoError = Object.values(response.data?.errors ?? {}).flat()[0]
+      failure.value = 'غذا ذخیره شد، اما عکس‌ها بارگذاری نشدند. ' + (photoError ?? 'بارگذاری را دوباره امتحان کنید.')
+      await refresh()
+      await refreshNuxtData(['public-menu', 'featured-menu'])
+    } else {
+      errors.value = response.data?.errors ?? {}
+      if (response.status === 419) {
+        failure.value = 'نشست به‌روزرسانی شد. دوباره ذخیره کنید.'
+      } else if (response.status === 401 || response.status === 403) {
+        failure.value = response.data?.message ?? 'دسترسی به مدیریت منو برقرار نیست.'
+      } else if (!Object.keys(errors.value).length) {
+        failure.value = response.status === 404
+          ? response.data?.message || 'غذا یا دسته‌بندی پیدا نشد.'
+          : 'ذخیرهٔ غذا ممکن نشد. دوباره تلاش کنید.'
+      }
     }
   } finally {
     saving.value = false
@@ -146,10 +181,10 @@ async function save() {
 
       <form v-else novalidate @submit.prevent="save">
         <div class="admin-form-heading">
-          <h2>{{ editingSlug ? 'ویرایش غذا' : 'افزودن غذا' }}</h2>
-          <button v-if="editingSlug" class="outline" type="button" :disabled="saving" @click="resetForm">انصراف از ویرایش</button>
+          <h2>{{ pendingUpload ? 'بارگذاری عکس‌های غذای ذخیره‌شده' : editingSlug ? 'ویرایش غذا' : 'افزودن غذا' }}</h2>
+          <button v-if="editingSlug && !pendingUpload" class="outline" type="button" :disabled="saving" @click="resetForm">انصراف از ویرایش</button>
         </div>
-        <fieldset class="admin-fields" :disabled="saving">
+        <fieldset class="admin-fields" :disabled="saving || !!pendingUpload">
           <fieldset class="menu-sort">
             <legend>دسته‌بندی</legend>
             <div class="sort-options">
@@ -174,7 +209,7 @@ async function save() {
               :aria-invalid="!!errors.price_toman" aria-describedby="price-error">
             <span id="price-error" class="auth-field-error">{{ errors.price_toman?.[0] }}</span>
           </label>
-          <label>نشانی تصویر (اختیاری)
+          <label>نشانی جایگزین تصویر (اختیاری)
             <input v-model.trim="draft.image_url" dir="ltr" type="url" maxlength="255"
               :aria-invalid="!!errors.image_url" aria-describedby="image-error">
             <span id="image-error" class="auth-field-error">{{ errors.image_url?.[0] }}</span>
@@ -186,6 +221,9 @@ async function save() {
           </div>
         </fieldset>
 
+        <MenuPhotoUpload ref="photoPicker" v-model="photos" :disabled="saving"
+          :photo-urls="pendingUpload?.product.image_urls ?? editingProduct?.image_urls ?? []" />
+
         <p v-if="failure" class="auth-field-error" role="alert">{{ failure }}</p>
         <div v-else-if="Object.keys(errors).length" class="auth-field-error" role="alert">
           {{ errors.category?.[0] || 'خطاهای فرم را برطرف کنید.' }}
@@ -195,7 +233,9 @@ async function save() {
           <NuxtLink v-if="saved.publiclyVisible" :to="{ path: '/menu', hash: '#dish-' + saved.product.slug }">دیدن غذا در منو ←</NuxtLink>
         </div>
 
-        <button class="primary" type="submit" :disabled="saving">{{ saving ? 'در حال ذخیره…' : editingSlug ? 'ذخیرهٔ تغییرات' : 'ذخیرهٔ غذا' }}</button>
+        <button class="primary" type="submit" :disabled="saving || !!photoPicker?.selectionError">
+          {{ saving ? 'در حال ذخیره…' : pendingUpload ? (photos.length ? 'تلاش دوباره برای بارگذاری' : 'پایان') : editingSlug ? 'ذخیرهٔ تغییرات' : 'ذخیرهٔ غذا' }}
+        </button>
       </form>
     </div>
 
@@ -212,7 +252,7 @@ async function save() {
             </div>
             <div class="admin-product-actions">
               <span class="admin-status">{{ product.is_published ? product.is_available ? 'موجود' : 'ناموجود' : 'پیش‌نویس' }}</span>
-              <button type="button" :disabled="saving" :aria-label="'ویرایش ' + product.name" @click="startEditing(category, product)">ویرایش</button>
+              <button type="button" :disabled="saving || !!pendingUpload" :aria-label="'ویرایش ' + product.name" @click="startEditing(category, product)">ویرایش</button>
             </div>
           </li>
         </ul>

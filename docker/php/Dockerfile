@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         git curl unzip libpq-dev libzip-dev libicu-dev \
     && rm -rf /var/lib/apt/lists/*
 
-RUN docker-php-ext-install -j"$(nproc)" pdo_pgsql bcmath intl zip pcntl
+RUN docker-php-ext-install -j"$(nproc)" pdo_pgsql bcmath intl zip pcntl exif
 
 RUN pecl install redis \
     && docker-php-ext-enable redis \

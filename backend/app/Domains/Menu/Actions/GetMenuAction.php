@@ -18,6 +18,7 @@ final class GetMenuAction extends ParentAction
         $products = QueryBuilder::for(MenuProduct::class, $productSortRequest)
             ->allowedSorts('sort_order', 'name', 'price_toman')
             ->defaultSort('sort_order')
+            ->with('media')
             ->where('is_published', true)
             ->orderBy('id');
 

@@ -13,6 +13,7 @@ final class GetFeaturedMenuAction extends ParentAction
     public function handle(): Collection
     {
         return QueryBuilder::for(MenuProduct::class)
+            ->with('media')
             ->join('menu_featured_products', 'menu_featured_products.menu_product_id', '=', 'menu_products.id')
             ->join('menu_categories', 'menu_categories.id', '=', 'menu_products.menu_category_id')
             ->where('menu_categories.is_published', true)
