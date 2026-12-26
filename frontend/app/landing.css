@@ -13,19 +13,21 @@
 }
 :root {
   --font: Peyda, Tahoma, sans-serif;
-  --bg:#f7f5ea; --ink:#24231d; --accent:#b3281c; --on:white;
-  --chip:#eae8db; --muted:#5e5c52; --line:#dedbcf;
-  --peach:#f7cbbb; --sand:#f3dcc8; --rose:#edd2c4;
-  color-scheme:light; scroll-behavior:smooth;
+  color-scheme: light dark;
+  scroll-behavior: smooth;
+  --bg: light-dark(#f7f5ea, #1e211c);
+  --ink: light-dark(#24231d, #f7f5ea);
+  --accent: light-dark(#b3281c, #f7b19a);
+  --on: light-dark(white, #2a1410);
+  --chip: light-dark(#eae8db, #33362e);
+  --muted: light-dark(#5e5c52, #bebaa9);
+  --line: light-dark(#dedbcf, #45433b);
+  --peach: light-dark(#f7cbbb, #461f1a);
+  --sand: light-dark(#f3dcc8, #3a2824);
+  --rose: light-dark(#edd2c4, #2f2b26);
 }
-@media (prefers-color-scheme:dark) {
-  :root {
-    --bg:#1e211c; --ink:#f7f5ea; --accent:#f7b19a; --on:#2a1410;
-    --chip:#33362e; --muted:#bebaa9; --line:#45433b;
-    --peach:#461f1a; --sand:#3a2824; --rose:#2f2b26;
-    color-scheme:dark;
-  }
-}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
 * {box-sizing:border-box}
 body,h1,h2,h3,p {margin:0}
 body,dialog {background:var(--bg);color:var(--ink);font:400 16px/1.8 var(--font)}
@@ -38,6 +40,7 @@ button:disabled {opacity:.55}
 header,nav,.bag,.actions,.primary,.outline,.heading,.filters,.row,.step,footer,.brand {display:flex;align-items:center}
 header {height:96px}
 .logo {width:clamp(128px,11.6vw,167px)}
+.theme-toggle { display: grid; place-items: center; width: 42px; height: 42px; margin-inline-end: 12px; }
 nav {gap:36px;margin-inline-start:56px}
 .login {margin-inline:auto 32px;font-weight:700}
 .bag,.filters button,.primary,.outline {border-radius:100px;justify-content:center;min-height:46px;padding:0 22px;font-weight:700}

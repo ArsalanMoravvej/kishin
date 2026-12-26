@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { MenuProduct } from '~/composables/useMenuCart'
+import {useTheme} from "~/composables/useTheme.ts";
 
 const config = useRuntimeConfig()
 const { data, error } = await useFetch<{ data: MenuProduct[] }>('/api/v1/menu/featured', {
@@ -10,6 +11,7 @@ const { data, error } = await useFetch<{ data: MenuProduct[] }>('/api/v1/menu/fe
 })
 const featured = computed(() => error.value ? [] : data.value?.data ?? [])
 const fa = (n: number) => n.toLocaleString('fa-IR')
+const { theme } = useTheme()
 
 const openCatering = inject<() => void>('open-catering')
 </script>
@@ -28,7 +30,7 @@ const openCatering = inject<() => void>('open-catering')
       </div>
     </div>
     <picture class="art">
-      <source media="(prefers-color-scheme: dark)" srcset="/kishin/heroDark.png">
+      <source :media="theme === 'dark' ? 'all' : theme === 'light' ? 'not all' : '(prefers-color-scheme: dark)'" srcset="/kishin/heroDark.png">
       <img src="/kishin/heroLight.png" width="636" height="636" alt="پاستای پیچیده دور چنگال" fetchpriority="high">
     </picture>
   </section>
