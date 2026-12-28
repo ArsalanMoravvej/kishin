@@ -5,6 +5,7 @@ use App\Domains\Auth\Http\Controllers\MeController;
 use App\Domains\Auth\Http\Controllers\OtpController;
 use App\Domains\Auth\Http\Controllers\VerifyController;
 use App\Domains\Customer\Http\Controllers\GetProfileController;
+use App\Domains\Customer\Http\Controllers\UpdateProfileController;
 use App\Domains\Menu\Http\Controllers\AdminMenuController;
 use App\Domains\Menu\Http\Controllers\CreateMenuProductController;
 use App\Domains\Menu\Http\Controllers\FeaturedMenuController;
@@ -22,6 +23,7 @@ Route::prefix('v1/auth')->name('auth.')->middleware('web')->group(function () {
 
 Route::prefix('v1/customer')->name('customer.')->middleware('web')->group(function () {
     Route::get('profile', GetProfileController::class)->name('profile.show');
+    Route::put('profile', UpdateProfileController::class)->name('profile.update');
 });
 
 Route::prefix('v1/menu')->name('menu.')->group(function () {
