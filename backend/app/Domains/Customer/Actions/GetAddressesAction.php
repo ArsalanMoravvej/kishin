@@ -13,7 +13,7 @@ final class GetAddressesAction extends ParentAction
     public function handle(User $user): Collection
     {
         return CustomerAddress::query()
-            ->where('customer_id', $user->customer()->select('id'))
+            ->whereRelation('customer', 'user_id', $user->id)
             ->orderByDesc('is_default')
             ->orderByDesc('id')
             ->get();
