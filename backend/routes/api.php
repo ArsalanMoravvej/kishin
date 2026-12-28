@@ -8,6 +8,7 @@ use App\Domains\Customer\Http\Controllers\CreateAddressController;
 use App\Domains\Customer\Http\Controllers\DeleteAddressController;
 use App\Domains\Customer\Http\Controllers\GetAddressesController;
 use App\Domains\Customer\Http\Controllers\GetProfileController;
+use App\Domains\Customer\Http\Controllers\SetDefaultAddressController;
 use App\Domains\Customer\Http\Controllers\UpdateAddressController;
 use App\Domains\Customer\Http\Controllers\UpdateProfileController;
 use App\Domains\Menu\Http\Controllers\AdminMenuController;
@@ -30,6 +31,7 @@ Route::prefix('v1/customer')->name('customer.')->middleware('web')->group(functi
     Route::put('profile', UpdateProfileController::class)->name('profile.update');
     Route::get('addresses', GetAddressesController::class)->name('addresses.index');
     Route::post('addresses', CreateAddressController::class)->name('addresses.store');
+    Route::patch('addresses/{address}/default', SetDefaultAddressController::class)->whereNumber('address')->name('addresses.default');
     Route::put('addresses/{address}', UpdateAddressController::class)->whereNumber('address')->name('addresses.update');
     Route::delete('addresses/{address}', DeleteAddressController::class)->whereNumber('address')->name('addresses.destroy');
 });

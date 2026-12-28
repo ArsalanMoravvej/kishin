@@ -5,6 +5,7 @@ return [
     'address_created' => 'نشانی با موفقیت ثبت شد.',
     'address_updated' => 'نشانی با موفقیت ویرایش شد.',
     'address_deleted' => 'نشانی با موفقیت حذف شد.',
+    'default_address_set' => 'این نشانی به‌عنوان نشانی پیش‌فرض انتخاب شد.',
     'address_missing' => 'نشانی پیدا نشد.',
     'address_fields' => [
         'title' => 'عنوان نشانی',
