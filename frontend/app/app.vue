@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import {type MenuProduct, type MenuResponse, useMenuCart} from '~/composables/useMenuCart'
-import {useTheme} from "~/composables/useTheme.ts";
-import {useKishinAccount} from "~/composables/useKishinAccount.ts";
+import { type MenuProduct, type MenuResponse, useMenuCart } from '~/composables/useMenuCart'
+import { useTheme } from '~/composables/useTheme'
+import { useKishinAccount } from '~/composables/useKishinAccount'
 
 const { theme, toggleTheme } = useTheme()
 useHead({ htmlAttrs: { 'data-theme': () => theme.value ?? undefined } })
@@ -79,14 +79,18 @@ onMounted(async () => {
         <span v-if="canManageMenu" class="staff-tag">مدیر</span>
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
       </button>
-      <button type="button" class="theme-toggle" aria-label="تغییر پوسته" @click="toggleTheme">
+      <button type="button" class="theme-toggle" aria-label="تغییر بین حالت روشن و تاریک" @click="toggleTheme">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>
+          <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" stroke-linejoin="round"/>
+          <g class="sun" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+          </g>
         </svg>
       </button>
-      <button v-if="!adminWorkspace" class="bag" @click="open('سبد خرید')">
+      <button v-if="!adminWorkspace" class="bag" :aria-label="`سبد خرید، ${fa(count)} کالا`" @click="open('سبد خرید')">
         <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8zM9 8a3 3 0 0 1 6 0"/></svg>
-        سبد خرید <b aria-live="polite">{{ fa(count) }}</b>
+        <span class="bag-label">سبد خرید</span> <b aria-live="polite">{{ fa(count) }}</b>
       </button>
     </header>
     <main>

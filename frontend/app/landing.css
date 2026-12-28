@@ -34,18 +34,31 @@ body,dialog {background:var(--bg);color:var(--ink);font:400 16px/1.8 var(--font)
 body:has(dialog[open]) {overflow:hidden}
 .page {width:min(88.89%,1280px);margin:auto}
 img,picture {display:block;max-width:100%;height:auto}
-button,a {font:inherit;color:inherit;cursor:pointer;background:none;padding:0;border:0;text-decoration:none;transition:transform .2s,color .2s,background .2s}
+button,a {font:inherit;color:inherit;cursor:pointer;background:none;padding:0;border:0;text-decoration:none;transition:transform .2s}
 button:disabled {opacity:.55}
 :focus-visible {outline:3px solid var(--accent);outline-offset:4px}
 header,nav,.bag,.actions,.primary,.outline,.heading,.filters,.row,.step,footer,.brand {display:flex;align-items:center}
 header {height:96px}
 .logo {width:clamp(128px,11.6vw,167px)}
-.theme-toggle { display: grid; place-items: center; width: 42px; height: 42px; margin-inline-end: 12px; }
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.theme-toggle + .bag { margin-inline-start: 12px; }
+.theme-toggle .sun, :root[data-theme=dark] .theme-toggle .moon { display: none; }
+:root[data-theme=dark] .theme-toggle .sun { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .theme-toggle .moon { display: none; }
+  :root:not([data-theme]) .theme-toggle .sun { display: block; }
+}
 nav {gap:36px;margin-inline-start:56px}
-.login {margin-inline:auto 32px;font-weight:700}
+.login {margin-inline:auto 16px;font-weight:700}
 .bag,.filters button,.primary,.outline {border-radius:100px;justify-content:center;min-height:46px;padding:0 22px;font-weight:700}
 .bag,.filters button[aria-pressed=true] {background:var(--ink);color:var(--bg)}
-.bag {gap:10px}
+.bag {gap:10px;white-space:nowrap}
 .bag b,.primary,.step button {background:var(--accent);color:var(--on)}
 .bag b,.step button {display:grid;place-items:center;min-width:22px;height:22px;border-radius:50%;font-size:13px}
 .bag svg,.primary svg {width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -92,6 +105,7 @@ input {font:inherit;width:100%;border:1px solid var(--muted);background:var(--bg
 form p:empty {display:none}
 @keyframes rise {from {opacity:0;transform:translateY(12px)}}
 @media (hover:hover) {
+  .theme-toggle:hover {background:var(--chip)}
   nav :is(a,button):hover,.login:hover,footer a:hover,article a:hover {color:var(--accent)}
   .bag:hover,.primary:hover,.step button:hover,.filters button:hover {transform:translateY(-3px)}
   .outline:hover {background:var(--ink);color:var(--bg)}
@@ -136,9 +150,14 @@ form p:empty {display:none}
 
 .login svg {display:none}
 @media(max-width:760px) {
-  .login {display:grid;place-items:center;margin-inline:auto 8px;min-width:42px;height:42px}
+  .login {display:grid;place-items:center;margin-inline:auto 0;min-width:42px;height:42px}
   .login svg {display:block;width:24px;fill:none;stroke:currentColor;stroke-width:1.9}
   .login span {display:none}
+}
+@media (max-width: 420px), (min-width: 761px) and (max-width: 920px) {
+  header .bag-label { display:none }
+  .theme-toggle + .bag { margin-inline-start:6px }
+  .bag { gap:6px; padding-inline:12px }
 }
 @media(max-width:365px) {
   .bag {gap:5px;padding:0 10px;font-size:14px}
@@ -211,5 +230,7 @@ form input[aria-invalid="true"] { border-color: var(--accent); }
 @media (max-width: 760px) {
   .staff-header .logo { width: clamp(68px, 22vw, 110px); }
   .staff-header .staff-heading a { font-size: 12px; }
-  .staff-header .login, .staff-header .staff-tag { min-width: 0; }
+  .staff-header { gap: 4px; }
+  .staff-header .login { flex: 0 0 42px; }
+  .staff-header .staff-heading { gap: 2px 8px; line-height: 1.4; }
 }
