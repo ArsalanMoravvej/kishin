@@ -4,6 +4,7 @@ use App\Domains\Auth\Http\Controllers\LogoutController;
 use App\Domains\Auth\Http\Controllers\MeController;
 use App\Domains\Auth\Http\Controllers\OtpController;
 use App\Domains\Auth\Http\Controllers\VerifyController;
+use App\Domains\Cart\Http\Controllers\ValidateCartController;
 use App\Domains\Customer\Http\Controllers\CreateAddressController;
 use App\Domains\Customer\Http\Controllers\DeleteAddressController;
 use App\Domains\Customer\Http\Controllers\GetAddressesController;
@@ -47,6 +48,10 @@ Route::prefix('v1/location')->name('location.')->middleware(['web', 'throttle:ge
 Route::prefix('v1/menu')->name('menu.')->group(function () {
     Route::get('/', MenuController::class)->name('index');
     Route::get('featured', FeaturedMenuController::class)->name('featured');
+});
+
+Route::prefix('v1/cart')->name('cart.')->group(function () {
+    Route::post('validate', ValidateCartController::class)->middleware('throttle:cart-validation')->name('validate');
 });
 
 Route::prefix('v1/admin/menu')->name('admin.menu.')->middleware('web')->group(function () {

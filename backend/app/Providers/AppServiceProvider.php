@@ -54,6 +54,9 @@ class AppServiceProvider extends ParentServiceProvider
         RateLimiter::for('geocode', fn (Request $request): Limit => Limit::perMinute(20)
             ->by($request->user() ? 'user:'.$request->user()->id : 'ip:'.$request->ip())->response($limited));
 
+        RateLimiter::for('cart-validation', fn (Request $request): Limit => Limit::perMinute(60)
+            ->by($request->ip())->response($limited));
+
         RateLimiter::for('otp', fn (Request $request): Limit => Limit::perMinute(10)
             ->by($request->ip())->response($limited));
 
