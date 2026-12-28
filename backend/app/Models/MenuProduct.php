@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
+/** @property MenuSaleType|null $sale_type */
 #[Fillable(['name', 'slug', 'description', 'image_url', 'price_toman', 'sale_type', 'sale_amount', 'sort_order', 'is_published', 'is_available'])]
 final class MenuProduct extends ParentModel implements HasMedia
 {

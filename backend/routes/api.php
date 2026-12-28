@@ -18,6 +18,7 @@ use App\Domains\Menu\Http\Controllers\CreateMenuProductController;
 use App\Domains\Menu\Http\Controllers\FeaturedMenuController;
 use App\Domains\Menu\Http\Controllers\MenuController;
 use App\Domains\Menu\Http\Controllers\UpdateMenuProductController;
+use App\Domains\Menu\Http\Controllers\UpdateMenuProductPricingController;
 use App\Domains\Menu\Http\Controllers\UploadMenuProductPhotosController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,5 +53,6 @@ Route::prefix('v1/admin/menu')->name('admin.menu.')->middleware('web')->group(fu
     Route::get('/', AdminMenuController::class)->name('index');
     Route::post('products/{productSlug}/photos', UploadMenuProductPhotosController::class)->name('products.photos.store');
     Route::put('products/{productSlug}', UpdateMenuProductController::class)->name('products.update');
+    Route::put('products/{productSlug}/pricing', UpdateMenuProductPricingController::class)->name('products.pricing.update');
     Route::post('categories/{categorySlug}/products', CreateMenuProductController::class)->name('products.store');
 });

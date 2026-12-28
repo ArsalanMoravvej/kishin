@@ -7,6 +7,7 @@ use App\Domains\Ship\Actions\ParentAction;
 use App\Models\MenuCategory;
 use App\Models\MenuProduct;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class UpdateMenuProductAction extends ParentAction
 {
@@ -22,6 +23,10 @@ final class UpdateMenuProductAction extends ParentAction
             if ($product->menu_category_id !== $category->id) {
                 $product->menu_category_id = $category->id;
                 $product->sort_order = max(1, (int) $category->products()->max('sort_order') + 1);
+            }
+
+            if ($product->sale_type !== null && ! $product->sale_type->accepts($product->sale_amount, $data->price_toman)) {
+                throw ValidationException::withMessages(['price_toman' => __('menu.price_conflicts_with_sale')]);
             }
 
             $product->fill($data->toArray())->save();
