@@ -3,43 +3,47 @@
 namespace App\Domains\Location\Services;
 
 use App\Domains\Location\Contracts\MapProvider;
-use App\Domains\Location\Data\PlaceData;
+use App\Domains\Location\Data\CoordinatesData;
 use App\Domains\Location\Exceptions\MapUnavailable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 final class NeshanMapProvider implements MapProvider
 {
-    /** @return list<PlaceData> */
-    public function search(string $term, float $latitude, float $longitude): array
+    public function geocode(string $address): ?CoordinatesData
     {
-        $data = $this->get('v1/search', [
-            'term' => $term,
-            'lat' => $latitude,
-            'lng' => $longitude,
+        $address = trim($address);
+        if ($address === '') {
+            return null;
+        }
+
+        $data = $this->get('geocoding/v1', [
+            'json' => json_encode([
+                'address' => $address,
+                'city' => 'رشت',
+                'province' => 'گیلان',
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
         ]);
 
         if (! is_array($data['items'] ?? null)) {
             throw new MapUnavailable;
         }
 
-        $places = [];
         foreach ($data['items'] as $item) {
-            $lat = $item['location']['y'] ?? null;
-            $lng = $item['location']['x'] ?? null;
-            if (! is_string($item['title'] ?? null) || ! is_numeric($lat) || ! is_numeric($lng)) {
-                continue;
-            }
+            $latitude = $item['location']['latitude'] ?? null;
+            $longitude = $item['location']['longitude'] ?? null;
 
-            $places[] = new PlaceData(
-                title: $item['title'],
-                address: is_string($item['address'] ?? null) ? $item['address'] : null,
-                latitude: (float) $lat,
-                longitude: (float) $lng,
-            );
+            if (is_numeric($latitude) && is_numeric($longitude)
+                && abs((float) $latitude) <= 90 && abs((float) $longitude) <= 180) {
+                return new CoordinatesData((float) $latitude, (float) $longitude);
+            }
         }
 
-        return $places;
+        if ($data['items'] !== []) {
+            throw new MapUnavailable;
+        }
+
+        return null;
     }
 
     public function reverseGeocode(float $latitude, float $longitude): ?string

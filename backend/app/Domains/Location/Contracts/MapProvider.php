@@ -2,12 +2,11 @@
 
 namespace App\Domains\Location\Contracts;
 
-use App\Domains\Location\Data\PlaceData;
+use App\Domains\Location\Data\CoordinatesData;
 
 interface MapProvider
 {
-    /** @return list<PlaceData> */
-    public function search(string $term, float $latitude, float $longitude): array;
+    public function geocode(string $address): ?CoordinatesData;
 
     public function reverseGeocode(float $latitude, float $longitude): ?string;
 }
