@@ -4,6 +4,7 @@ use App\Domains\Auth\Http\Controllers\LogoutController;
 use App\Domains\Auth\Http\Controllers\MeController;
 use App\Domains\Auth\Http\Controllers\OtpController;
 use App\Domains\Auth\Http\Controllers\VerifyController;
+use App\Domains\Customer\Http\Controllers\CreateAddressController;
 use App\Domains\Customer\Http\Controllers\GetAddressesController;
 use App\Domains\Customer\Http\Controllers\GetProfileController;
 use App\Domains\Customer\Http\Controllers\UpdateProfileController;
@@ -26,6 +27,7 @@ Route::prefix('v1/customer')->name('customer.')->middleware('web')->group(functi
     Route::get('profile', GetProfileController::class)->name('profile.show');
     Route::put('profile', UpdateProfileController::class)->name('profile.update');
     Route::get('addresses', GetAddressesController::class)->name('addresses.index');
+    Route::post('addresses', CreateAddressController::class)->name('addresses.store');
 });
 
 Route::prefix('v1/menu')->name('menu.')->group(function () {
