@@ -3,6 +3,8 @@
 return [
     'profile_required' => 'برای ثبت نشانی ابتدا اطلاعات شخصی خود را تکمیل کنید.',
     'address_created' => 'نشانی با موفقیت ثبت شد.',
+    'address_updated' => 'نشانی با موفقیت ویرایش شد.',
+    'address_missing' => 'نشانی پیدا نشد.',
     'address_fields' => [
         'title' => 'عنوان نشانی',
         'address' => 'نشانی کامل',
