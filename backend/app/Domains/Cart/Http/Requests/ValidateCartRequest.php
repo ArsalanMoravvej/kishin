@@ -11,6 +11,7 @@ final class ValidateCartRequest extends ParentRequest
     public function rules(): array
     {
         return [
+            'promo_code' => ['nullable', 'string', 'max:40', 'regex:/\A[A-Za-z0-9][A-Za-z0-9_-]*\z/'],
             'items' => ['present', 'array', 'list', 'max:50'],
             'items.*' => ['required', 'array:slug,quantity,variant_id,extra_ids'],
             'items.*.slug' => ['required', 'string', 'max:255'],
@@ -31,6 +32,7 @@ final class ValidateCartRequest extends ParentRequest
     public function messages(): array
     {
         return [
+            'promo_code.*' => __('cart.promo_invalid'),
             'items.*.quantity.*' => __('cart.invalid_quantity'),
             'items.*' => __('cart.invalid_items'),
         ];

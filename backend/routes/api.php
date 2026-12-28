@@ -21,6 +21,8 @@ use App\Domains\Menu\Http\Controllers\MenuController;
 use App\Domains\Menu\Http\Controllers\UpdateMenuProductController;
 use App\Domains\Menu\Http\Controllers\UpdateMenuProductPricingController;
 use App\Domains\Menu\Http\Controllers\UploadMenuProductPhotosController;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1/auth')->name('auth.')->middleware('web')->group(function () {
@@ -51,7 +53,9 @@ Route::prefix('v1/menu')->name('menu.')->group(function () {
 });
 
 Route::prefix('v1/cart')->name('cart.')->group(function () {
-    Route::post('validate', ValidateCartController::class)->middleware('throttle:cart-validation')->name('validate');
+    Route::post('validate', ValidateCartController::class)
+        ->middleware([EncryptCookies::class, StartSession::class, 'throttle:cart-validation'])
+        ->name('validate');
 });
 
 Route::prefix('v1/admin/menu')->name('admin.menu.')->middleware('web')->group(function () {

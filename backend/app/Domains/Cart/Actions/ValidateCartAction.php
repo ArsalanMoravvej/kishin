@@ -8,17 +8,22 @@ use App\Domains\Menu\Enums\MenuSaleType;
 use App\Domains\Ship\Actions\ParentAction;
 use App\Models\MenuCategory;
 use App\Models\MenuProduct;
+use App\Models\User;
 
 /**
+ * @phpstan-import-type PromoQuote from QuotePromoCodeAction
+ *
  * @phpstan-type CartIssue array{code: string, message: string, extra_id?: int}
  * @phpstan-type CartLine array{slug: string, quantity: int, variant_id: int|null, extra_ids: list<int>, name: string|null, variant_name: string|null, unit_price_toman: int|null, extras_price_toman: int, sale_discount_toman: int, subtotal_before_discounts_toman: int, total_price_toman: int, status: string, issues: list<CartIssue>}
  */
 final class ValidateCartAction extends ParentAction
 {
+    public function __construct(private readonly QuotePromoCodeAction $quotePromoCode) {}
+
     /**
-     * @return array{items: list<CartLine>, subtotal_before_discounts_toman: int, sale_discount_toman: int, subtotal_toman: int, maximum_quantity: int, minimum_order_toman: int, issues: list<CartIssue>, can_checkout: bool}
+     * @return array{items: list<CartLine>, subtotal_before_discounts_toman: int, sale_discount_toman: int, subtotal_toman: int, promo: PromoQuote|null, total_toman: int, maximum_quantity: int, minimum_order_toman: int, issues: list<CartIssue>, can_checkout: bool}
      */
-    public function handle(CartData $cart): array
+    public function handle(CartData $cart, ?User $user = null): array
     {
         $slugs = array_unique(array_map(fn (CartItemData $item) => $item->slug, $cart->items));
         $products = MenuProduct::query()
@@ -43,15 +48,21 @@ final class ValidateCartAction extends ParentAction
             $issues[] = $this->issue('minimum_order');
         }
 
+        $subtotal = array_sum(array_column($items, 'total_price_toman'));
+        $promo = $cart->promo_code === null ? null : $this->quotePromoCode->handle($cart->promo_code, $items, $products, $user);
+
         return [
             'items' => $items,
             'subtotal_before_discounts_toman' => $subtotalBeforeDiscounts,
             'sale_discount_toman' => array_sum(array_column($items, 'sale_discount_toman')),
-            'subtotal_toman' => array_sum(array_column($items, 'total_price_toman')),
+            'subtotal_toman' => $subtotal,
+            'promo' => $promo,
+            'total_toman' => $subtotal - ($promo['discount_toman'] ?? 0),
             'maximum_quantity' => $maximumQuantity,
             'minimum_order_toman' => $minimumOrder,
             'issues' => $issues,
             'can_checkout' => $items !== [] && $issues === []
+                && ($promo === null || in_array($promo['status'], ['applied', 'preview'], true))
                 && ! array_any($items, fn (array $item): bool => $item['status'] !== 'available'),
         ];
     }

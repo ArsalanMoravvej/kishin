@@ -13,7 +13,7 @@ final class ValidateCartController extends ParentController
 {
     public function __invoke(ValidateCartRequest $request, ValidateCartAction $action): JsonResponse
     {
-        return (new CartResource($action->handle(CartData::from($request->validated()))))
+        return (new CartResource($action->handle(CartData::from($request->validated()), $request->user())))
             ->response()
             ->header('Cache-Control', 'private, no-store');
     }
