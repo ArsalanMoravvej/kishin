@@ -12,6 +12,7 @@ use App\Domains\Customer\Http\Controllers\SetDefaultAddressController;
 use App\Domains\Customer\Http\Controllers\UpdateAddressController;
 use App\Domains\Customer\Http\Controllers\UpdateProfileController;
 use App\Domains\Location\Http\Controllers\GeocodeController;
+use App\Domains\Location\Http\Controllers\ReverseGeocodeController;
 use App\Domains\Menu\Http\Controllers\AdminMenuController;
 use App\Domains\Menu\Http\Controllers\CreateMenuProductController;
 use App\Domains\Menu\Http\Controllers\FeaturedMenuController;
@@ -37,8 +38,9 @@ Route::prefix('v1/customer')->name('customer.')->middleware('web')->group(functi
     Route::delete('addresses/{address}', DeleteAddressController::class)->whereNumber('address')->name('addresses.destroy');
 });
 
-Route::prefix('v1/location')->name('location.')->middleware('web')->group(function () {
-    Route::post('geocode', GeocodeController::class)->middleware('throttle:geocode')->name('geocode');
+Route::prefix('v1/location')->name('location.')->middleware(['web', 'throttle:geocode'])->group(function () {
+    Route::post('geocode', GeocodeController::class)->name('geocode');
+    Route::post('reverse-geocode', ReverseGeocodeController::class)->name('reverse-geocode');
 });
 
 Route::prefix('v1/menu')->name('menu.')->group(function () {
