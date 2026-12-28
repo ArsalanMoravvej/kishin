@@ -148,7 +148,7 @@ return [
 
         Watchers\ClientRequestWatcher::class => [
             'enabled' => env('TELESCOPE_CLIENT_REQUEST_WATCHER', true),
-            'ignore_hosts' => [],
+            'ignore_hosts' => ['api.neshan.org'],
         ],
 
         Watchers\CommandWatcher::class => [

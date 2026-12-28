@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Domains\Auth\Notifications\Channels\MailpitSmsChannel;
 use App\Domains\Auth\Support\Digits;
+use App\Domains\Location\Contracts\MapProvider;
+use App\Domains\Location\Services\NeshanMapProvider;
 use App\Domains\Ship\Providers\ParentServiceProvider;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -22,6 +24,8 @@ class AppServiceProvider extends ParentServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(MapProvider::class, NeshanMapProvider::class);
+
         if ($this->app->environment('local') && config('telescope.enabled') && class_exists(TelescopePackageProvider::class)) {
             $this->app->register(TelescopePackageProvider::class);
             $this->app->register(TelescopeServiceProvider::class);

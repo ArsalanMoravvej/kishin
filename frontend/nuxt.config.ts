@@ -1,6 +1,12 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
-  runtimeConfig: { menuApiBase: 'http://localhost:8080' },
+  runtimeConfig: {
+    menuApiBase: 'http://localhost:8080',
+    public: {
+      neshanWebApiKey: '',
+      mapCenter: { latitude: 37.2808, longitude: 49.5832 },
+    },
+  },
   css: ['~/landing.css'],
   devtools: { enabled: false },
   app: {

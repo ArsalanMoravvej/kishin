@@ -67,6 +67,7 @@ services:
     environment:
       NUXT_TELEMETRY_DISABLED: "1"
       NUXT_MENU_API_BASE: http://app:8000
+      NUXT_PUBLIC_NESHAN_WEB_API_KEY: "${NESHAN_WEB_API_KEY:-}"
     command: ["sh", "-c", "pnpm install --frozen-lockfile && exec pnpm dev --host 0.0.0.0"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1))"]
