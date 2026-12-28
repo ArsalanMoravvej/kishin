@@ -91,7 +91,7 @@ async function submit(resend = false) {
 
 <template>
   <form novalidate @submit.prevent="submit()">
-    <p v-if="account">شماره موبایل شما <bdi dir="ltr">{{ account }}</bdi></p>
+    <p v-if="account">می‌خواهید از حساب <bdi dir="ltr">{{ account }}</bdi> خارج شوید؟</p>
     <template v-else>
       <label v-if="!sent">شماره موبایل
         <input ref="phoneInput" v-model.trim="phone" type="tel" dir="ltr" autocomplete="tel" required maxlength="11" :disabled="pending"

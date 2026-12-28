@@ -17,17 +17,21 @@ const panel = ref('')
 const { account, canManageMenu, refreshAccount } = useKishinAccount()
 const route = useRoute()
 const adminWorkspace = computed(() => route.path === '/admin' || route.path.startsWith('/admin/'))
-const title = computed(() => account.value ? 'حساب من' : 'ورود یا ثبت‌نام')
+const loginTitle = 'ورود یا ثبت‌نام'
+const logoutTitle = 'خروج از حساب'
+
 function open(name: string) {
   panel.value = name
   modal.value?.showModal()
   if (name === 'سبد خرید' && count.value) void loadCart()
 }
 provide('open-catering', () => open('پذیرایی'))
-provide('open-account', () => open(title.value))
+provide('open-account', () => open(loginTitle))
+provide('confirm-logout', () => open(logoutTitle))
 
 function closeAccount() {
   modal.value?.close()
+  if (!account.value && route.path === '/account') void navigateTo('/')
   void refreshAccount()
 }
 
@@ -74,9 +78,9 @@ onMounted(async () => {
         <button @click="open('پذیرایی')">پذیرایی</button>
         <button @click="open('پیگیری سفارش')">پیگیری سفارش</button>
       </nav>
-      <button class="login" :aria-label="title" @click="open(title)">
-        <span>{{ title }}</span>
-        <span v-if="canManageMenu" class="staff-tag">مدیر</span>
+      <AccountDropdown v-if="account" :phone="account" :staff="canManageMenu" @logout="open(logoutTitle)" />
+      <button v-else class="login" :aria-label="loginTitle" @click="open(loginTitle)">
+        <span>{{ loginTitle }}</span>
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
       </button>
       <button type="button" class="theme-toggle" aria-label="تغییر بین حالت روشن و تاریک" @click="toggleTheme">
@@ -104,7 +108,8 @@ onMounted(async () => {
       <div class="mobile">
         <NuxtLink to="/menu">منو</NuxtLink>
         <NuxtLink v-if="canManageMenu" to="/admin/menu">مدیریت منو</NuxtLink>
-        <button @click="open(title)">{{ title }}</button>
+        <NuxtLink v-if="account" to="/account">حساب من</NuxtLink>
+        <button v-else @click="open(loginTitle)">{{ loginTitle }}</button>
         <button @click="open('پیگیری سفارش')">پیگیری سفارش</button>
       </div>
       <div dir="ltr" class="contacts">
@@ -117,9 +122,9 @@ onMounted(async () => {
     <dialog ref="modal" aria-labelledby="dialog-title" @click.self="modal?.close()" @close="panel = ''">
       <div class="inside">
         <div class="row"><h3 id="dialog-title">{{ panel }}</h3><button class="dialog-close" type="button" aria-label="بستن" @click="modal?.close()">×</button></div>
-        <template v-if="panel === 'ورود یا ثبت‌نام' || panel === 'حساب من'">
-          <NuxtLink v-if="canManageMenu" class="staff-tag staff-account-link" to="/admin/menu" @click="modal?.close()">مدیریت منو ←</NuxtLink>
+        <template v-if="panel === loginTitle || panel === logoutTitle">
           <AccountForm v-model="account" @done="closeAccount" />
+          <button v-if="account" class="outline" type="button" @click="modal?.close()">انصراف</button>
         </template>
         <template v-else-if="panel === 'سبد خرید' && !count">
           <p>سبد خرید شما خالی است.</p>
