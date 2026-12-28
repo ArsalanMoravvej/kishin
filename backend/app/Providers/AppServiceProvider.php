@@ -51,6 +51,9 @@ class AppServiceProvider extends ParentServiceProvider
             'message' => __('auth.too_many_requests'),
         ], 429, $headers);
 
+        RateLimiter::for('geocode', fn (Request $request): Limit => Limit::perMinute(20)
+            ->by($request->user() ? 'user:'.$request->user()->id : 'ip:'.$request->ip())->response($limited));
+
         RateLimiter::for('otp', fn (Request $request): Limit => Limit::perMinute(10)
             ->by($request->ip())->response($limited));
 
