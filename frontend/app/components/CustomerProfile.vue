@@ -124,40 +124,47 @@ onMounted(loadProfile)
         اطلاعات شخصی
         <svg class="end" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
       </NuxtLink>
+      <NuxtLink class="overview" to="/account/addresses">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        نشانی‌های من
+        <svg class="end" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </NuxtLink>
     </aside>
     <div class="details">
-      <div class="row">
-        <h2>{{ !profile.is_complete ? 'تکمیل اطلاعات' : editing ? 'ویرایش اطلاعات' : 'اطلاعات شخصی' }}</h2>
-        <NuxtLink v-if="!editing" class="edit" to="/account?edit=1">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l4 4M4 20l5-1L21 7a2.83 2.83 0 0 0-4-4L5 15z"/></svg>ویرایش
-        </NuxtLink>
-      </div>
-      <div class="phone">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2"/></svg>
-        <div>شماره موبایل<bdi dir="ltr">{{ profile.phone }}</bdi></div>
-        <span v-if="verified" class="verified end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>تأیید شده</span>
-      </div>
-      <form v-if="editing" novalidate @submit.prevent="save">
-        <div class="names">
-          <label v-for="field in fields" :key="field.key">{{ field.label }}
-            <input v-model="draft[field.key]" :autocomplete="field.autocomplete" :name="field.key"
-              required maxlength="100" :disabled="saving" :aria-invalid="!!errors[field.key]"
-              :aria-describedby="errors[field.key] ? field.key + '-error' : undefined"
-              @input="delete errors[field.key]">
-            <span v-if="errors[field.key]" :id="field.key + '-error'" role="alert" class="auth-field-error">{{ errors[field.key]?.[0] }}</span>
-          </label>
+      <slot :complete="profile.is_complete">
+        <div class="row">
+          <h2>{{ !profile.is_complete ? 'تکمیل اطلاعات' : editing ? 'ویرایش اطلاعات' : 'اطلاعات شخصی' }}</h2>
+          <NuxtLink v-if="!editing" class="edit" to="/account?edit=1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l4 4M4 20l5-1L21 7a2.83 2.83 0 0 0-4-4L5 15z"/></svg>ویرایش
+          </NuxtLink>
         </div>
-        <p v-if="!profile.is_complete">برای ثبت سفارش، نام و نام خانوادگی خود را وارد کنید.</p>
-        <p v-if="failure" role="alert" class="auth-field-error">{{ failure }}</p>
-        <div class="actions">
-          <button type="submit" class="primary" :disabled="saving">{{ saving ? 'در حال ذخیره…' : profile.is_complete ? 'ذخیره تغییرات' : 'ذخیره اطلاعات' }}</button>
-          <button v-if="profile.is_complete" type="button" class="outline" :disabled="saving" @click="router.replace('/account')">انصراف</button>
+        <div class="phone">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2"/></svg>
+          <div>شماره موبایل<bdi dir="ltr">{{ profile.phone }}</bdi></div>
+          <span v-if="verified" class="verified end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>تأیید شده</span>
         </div>
-      </form>
-      <dl v-else class="names">
-        <div v-for="field in fields" :key="field.key"><dt>{{ field.label }}</dt><dd>{{ profile[field.key] }}</dd></div>
-      </dl>
-      <p role="status">{{ notice }}</p>
+        <form v-if="editing" novalidate @submit.prevent="save">
+          <div class="names">
+            <label v-for="field in fields" :key="field.key">{{ field.label }}
+              <input v-model="draft[field.key]" :autocomplete="field.autocomplete" :name="field.key"
+                required maxlength="100" :disabled="saving" :aria-invalid="!!errors[field.key]"
+                :aria-describedby="errors[field.key] ? field.key + '-error' : undefined"
+                @input="delete errors[field.key]">
+              <span v-if="errors[field.key]" :id="field.key + '-error'" role="alert" class="auth-field-error">{{ errors[field.key]?.[0] }}</span>
+            </label>
+          </div>
+          <p v-if="!profile.is_complete">برای ثبت سفارش، نام و نام خانوادگی خود را وارد کنید.</p>
+          <p v-if="failure" role="alert" class="auth-field-error">{{ failure }}</p>
+          <div class="actions">
+            <button type="submit" class="primary" :disabled="saving">{{ saving ? 'در حال ذخیره…' : profile.is_complete ? 'ذخیره تغییرات' : 'ذخیره اطلاعات' }}</button>
+            <button v-if="profile.is_complete" type="button" class="outline" :disabled="saving" @click="router.replace('/account')">انصراف</button>
+          </div>
+        </form>
+        <dl v-else class="names">
+          <div v-for="field in fields" :key="field.key"><dt>{{ field.label }}</dt><dd>{{ profile[field.key] }}</dd></div>
+        </dl>
+        <p role="status">{{ notice }}</p>
+      </slot>
     </div>
     <button class="logout" :disabled="saving" @click="logout?.()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v16h-7M15 12H3m5-5-5 5 5 5"/></svg>خروج از حساب
@@ -174,7 +181,9 @@ onMounted(loadProfile)
 svg { flex:none; width:21px; fill:none; stroke:currentColor; stroke-width:1.85; stroke-linecap:round; stroke-linejoin:round }
 .overview,.logout,.edit,.phone,.verified { display:flex; align-items:center; gap:12px; font-weight:700 }
 .overview,.logout { padding:14px 18px; border-radius:15px }
-.overview { margin-top:22px; background:var(--chip) }
+.overview { margin-top:6px }
+.welcome + .overview { margin-top:22px }
+.overview[aria-current=page],.overview:hover { background:var(--chip) }
 .logout,.edit,[role=status] { color:var(--accent) }
 .end { margin-inline-start:auto }
 .edit { gap:7px; font-size:16px }
@@ -196,7 +205,10 @@ input:not([aria-invalid=true]) { border-color:var(--line) }
 @media(max-width:980px) {
   .profile { grid-template-columns:minmax(0,1fr); gap:26px }
   .details { grid-area:auto }
-  .overview { display:none }
+  aside { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .welcome { grid-column:1/-1 }
+  .overview,.welcome + .overview { justify-content:center; padding:12px 4px; margin:0; gap:6px; font-size:15px }
+  .overview .end { display:none }
   .welcome { height:150px; padding:23px 20px }
   .welcome picture { top:-36px; width:220px; left:-75px }
   .welcome b { font-size:30px }

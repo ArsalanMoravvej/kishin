@@ -31,7 +31,7 @@ provide('confirm-logout', () => open(logoutTitle))
 
 function closeAccount() {
   modal.value?.close()
-  if (!account.value && route.path === '/account') void navigateTo('/')
+  if (!account.value && (route.path === '/account' || route.path.startsWith('/account/'))) void navigateTo('/')
   void refreshAccount()
 }
 

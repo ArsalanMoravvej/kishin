@@ -4,7 +4,7 @@ import '@neshan-maps-platform/maplibre-sdk/style.css'
 
 import type { Coordinates } from '~/types/location'
 
-const props = defineProps<{ initial?: Coordinates, target?: Coordinates }>()
+const props = defineProps<{ initial?: Coordinates, target?: Coordinates, preview?: boolean }>()
 const emit = defineEmits<{
   ready: [boolean]
   moving: []
@@ -62,12 +62,13 @@ function start() {
     const center = props.initial ?? mapCenter
     map = new maplibregl.Map({
       container: container.value,
+      interactive: !props.preview,
       apiKey: neshanWebApiKey,
       center: [center.longitude, center.latitude],
       zoom: props.initial ? 17 : 13,
       style: style.value,
     })
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left')
+    if (!props.preview) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left')
     let lastCenter = map.getCenter()
     map.on('move', () => {
       if (!map || moving.value) return

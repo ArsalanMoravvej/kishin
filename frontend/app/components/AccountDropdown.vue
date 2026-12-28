@@ -37,7 +37,7 @@ onUnmounted(() => {
     <div v-show="expanded" id="account-links">
       <bdi dir="ltr">{{ phone }}</bdi>
       <NuxtLink to="/account" @click="expanded = false">اطلاعات شخصی</NuxtLink>
-      <NuxtLink to="/account?edit=1" @click="expanded = false">ویرایش اطلاعات</NuxtLink>
+      <NuxtLink to="/account/addresses" @click="expanded = false">نشانی‌های من</NuxtLink>
       <NuxtLink v-if="staff" to="/admin/menu" @click="expanded = false">مدیریت منو</NuxtLink>
       <button @click="close(); emit('logout')">خروج از حساب</button>
     </div>
