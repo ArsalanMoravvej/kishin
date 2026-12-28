@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import type { MenuPricing } from '~/types/menuPricing'
 import type { MenuProduct } from '~/composables/useMenuCart'
 
 useHead({ title: 'مدیریت منو | کیشین', meta: [{ name: 'robots', content: 'noindex' }] })
 
 const { canManageMenu, accountStatus, refreshAccount } = useKishinAccount()
 const openAccount = inject<() => void>('open-account')
-type AdminProduct = MenuProduct & { is_published: boolean, legacy_image_url: string | null }
+type AdminProduct = MenuProduct & { is_published: boolean, legacy_image_url: string | null, pricing?: MenuPricing }
 type AdminCategory = { slug: string, name: string, is_published: boolean, products: AdminProduct[] }
 
 const { data, status, error, refresh, clear } = useFetch<{ data: AdminCategory[] }>('/api/v1/admin/menu', {
@@ -19,7 +20,24 @@ watch(canManageMenu, allowed => {
 }, { immediate: true })
 
 const categories = computed(() => data.value?.data ?? [])
+const pricingProduct = ref<AdminProduct>()
 const categorySlug = ref('')
+
+watch(canManageMenu, allowed => {
+  if (!allowed) pricingProduct.value = undefined
+})
+
+function updatePricing(pricing: MenuPricing) {
+  const product = pricingProduct.value
+  if (!product || !data.value) return
+
+  data.value = {
+    data: categories.value.map(category => ({
+      ...category,
+      products: category.products.map(item => item.slug === product.slug ? { ...item, pricing } : item),
+    })),
+  }
+}
 const draft = reactive({
   name: '',
   description: '',
@@ -252,12 +270,17 @@ async function save() {
             </div>
             <div class="admin-product-actions">
               <span class="admin-status">{{ product.is_published ? product.is_available ? 'موجود' : 'ناموجود' : 'پیش‌نویس' }}</span>
+              <button v-if="product.pricing" type="button" :disabled="saving || !!pendingUpload"
+                :aria-label="'قیمت‌گذاری ' + product.name" @click="pricingProduct = product">قیمت‌گذاری</button>
               <button type="button" :disabled="saving || !!pendingUpload" :aria-label="'ویرایش ' + product.name" @click="startEditing(category, product)">ویرایش</button>
             </div>
           </li>
         </ul>
       </section>
     </section>
+    <LazyMenuPricingEditor v-if="pricingProduct?.pricing" :key="pricingProduct.slug"
+      :name="pricingProduct.name" :slug="pricingProduct.slug" :price-toman="pricingProduct.price_toman"
+      :pricing="pricingProduct.pricing" @close="pricingProduct = undefined" @saved="updatePricing" />
   </section>
 </template>
 
