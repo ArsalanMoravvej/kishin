@@ -4,6 +4,7 @@ use App\Domains\Auth\Http\Controllers\LogoutController;
 use App\Domains\Auth\Http\Controllers\MeController;
 use App\Domains\Auth\Http\Controllers\OtpController;
 use App\Domains\Auth\Http\Controllers\VerifyController;
+use App\Domains\Customer\Http\Controllers\GetProfileController;
 use App\Domains\Menu\Http\Controllers\AdminMenuController;
 use App\Domains\Menu\Http\Controllers\CreateMenuProductController;
 use App\Domains\Menu\Http\Controllers\FeaturedMenuController;
@@ -17,6 +18,10 @@ Route::prefix('v1/auth')->name('auth.')->middleware('web')->group(function () {
     Route::post('verify', VerifyController::class)->middleware('throttle:verification')->name('verify');
     Route::get('me', MeController::class)->name('me');
     Route::post('logout', LogoutController::class)->name('logout');
+});
+
+Route::prefix('v1/customer')->name('customer.')->middleware('web')->group(function () {
+    Route::get('profile', GetProfileController::class)->name('profile.show');
 });
 
 Route::prefix('v1/menu')->name('menu.')->group(function () {
