@@ -1,0 +1,16 @@
+FROM node:24-bookworm-slim AS builder
+
+ARG PNPM_VERSION=10.34.10
+RUN npm install --global "pnpm@${PNPM_VERSION}"
+WORKDIR /app
+COPY frontend/ ./
+RUN pnpm install --frozen-lockfile && pnpm build
+
+FROM node:24-bookworm-slim
+
+WORKDIR /app
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
+COPY --from=builder --chown=node:node /app/.output ./.output
+USER node
+EXPOSE 3000
+CMD ["node", ".output/server/index.mjs"]
