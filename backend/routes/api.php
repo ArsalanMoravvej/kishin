@@ -4,6 +4,9 @@ use App\Domains\Auth\Http\Controllers\LogoutController;
 use App\Domains\Auth\Http\Controllers\MeController;
 use App\Domains\Auth\Http\Controllers\OtpController;
 use App\Domains\Auth\Http\Controllers\VerifyController;
+use App\Domains\Cart\Http\Controllers\CreatePromoCodeController;
+use App\Domains\Cart\Http\Controllers\ListPromoCodesController;
+use App\Domains\Cart\Http\Controllers\UpdatePromoCodeController;
 use App\Domains\Cart\Http\Controllers\ValidateCartController;
 use App\Domains\Customer\Http\Controllers\CreateAddressController;
 use App\Domains\Customer\Http\Controllers\DeleteAddressController;
@@ -64,4 +67,10 @@ Route::prefix('v1/admin/menu')->name('admin.menu.')->middleware('web')->group(fu
     Route::put('products/{productSlug}', UpdateMenuProductController::class)->name('products.update');
     Route::put('products/{productSlug}/pricing', UpdateMenuProductPricingController::class)->name('products.pricing.update');
     Route::post('categories/{categorySlug}/products', CreateMenuProductController::class)->name('products.store');
+});
+
+Route::prefix('v1/admin/promo-codes')->name('admin.promo-codes.')->middleware('web')->group(function () {
+    Route::get('/', ListPromoCodesController::class)->name('index');
+    Route::post('/', CreatePromoCodeController::class)->name('store');
+    Route::put('{promoCode}', UpdatePromoCodeController::class)->whereNumber('promoCode')->name('update');
 });

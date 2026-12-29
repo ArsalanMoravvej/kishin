@@ -14,6 +14,7 @@ final class AdminMenuProductResource extends ParentResource
     {
         return (new MenuProductResource($this->resource))->toArray($request)
             + [
+                'id' => $this->id,
                 'is_published' => $this->is_published,
                 'legacy_image_url' => $this->image_url,
                 'pricing' => $this->when(

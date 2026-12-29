@@ -176,6 +176,7 @@ async function save() {
   <section class="admin-menu" aria-labelledby="admin-menu-title">
     <div class="menu-intro">
       <h1 id="admin-menu-title">مدیریت منو</h1>
+      <NuxtLink v-if="canManageMenu" class="outline promo-link" to="/admin/promo-codes">کدهای تخفیف</NuxtLink>
       <p>غذاها، قیمت‌ها و وضعیت انتشار را مدیریت کنید.</p>
     </div>
 
@@ -286,6 +287,7 @@ async function save() {
 
 <style scoped>
 .admin-menu { max-width: 720px; margin: clamp(24px, 5vw, 64px) auto 0; }
+.promo-link { width:fit-content; min-height:44px; margin:12px 0 }
 .admin-menu-panel { border: 1px solid var(--line); border-radius: 24px; padding: clamp(16px, 4vw, 32px); }
 .admin-menu-panel > p + button, .admin-menu-panel > div > p + button { margin-top: 16px; }
 .admin-fields { display: grid; gap: 16px; min-width: 0; border: 0; padding: 0; margin: 0; }
