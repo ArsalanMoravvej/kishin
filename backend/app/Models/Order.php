@@ -21,6 +21,12 @@ final class Order extends ParentModel
         return $this->hasMany(OrderItem::class)->orderBy('id');
     }
 
+    /** @return HasMany<PaymentAttempt, $this> */
+    public function paymentAttempts(): HasMany
+    {
+        return $this->hasMany(PaymentAttempt::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
