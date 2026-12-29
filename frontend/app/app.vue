@@ -1,31 +1,12 @@
 <script setup lang="ts">
-import { cartLineKey, type MenuProduct, type MenuResponse, useMenuCart } from '~/composables/useMenuCart'
+import { useMenuCart } from '~/composables/useMenuCart'
 import { useTheme } from '~/composables/useTheme'
 import { useKishinAccount } from '~/composables/useKishinAccount'
 
 const { theme, toggleTheme } = useTheme()
 useHead({ htmlAttrs: { 'data-theme': () => theme.value ?? undefined } })
 
-const { cart, change, count, restore } = useMenuCart()
-const cartProducts = ref<MenuProduct[]>([])
-const cartStatus = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
-const selected = computed(() => {
-  const products = new Map(cartProducts.value.map(item => [item.slug, item]))
-  return cart.value.map(line => {
-    const product = products.get(line.slug)
-    const variants = product?.ordering?.variants ?? []
-    const variant = variants.find(option => option.id === line.variant_id)
-    const extras = line.extra_ids.map(id => product?.ordering?.extras.find(option => option.id === id))
-    const labels = [
-      ...(line.variant_id !== null ? [variant?.name ?? 'نوع حذف‌شده'] : []),
-      ...extras.map(extra => extra?.name ?? 'افزودنی حذف‌شده'),
-    ]
-    const unavailable = !product?.is_available
-      || (line.variant_id === null ? variants.length > 0 : !variant?.is_available)
-      || extras.some(extra => !extra?.is_available)
-    return { line, labels, unavailable, name: product?.name ?? 'غذای حذف‌شده' }
-  })
-})
+const { count, restore } = useMenuCart()
 const fa = (n: number) => n.toLocaleString('fa-IR')
 
 const modal = ref<HTMLDialogElement>()
@@ -39,7 +20,6 @@ const logoutTitle = 'خروج از حساب'
 function open(name: string) {
   panel.value = name
   modal.value?.showModal()
-  if (name === 'سبد خرید' && count.value) void loadCart()
 }
 provide('open-catering', () => open('پذیرایی'))
 provide('open-account', () => open(loginTitle))
@@ -49,17 +29,6 @@ function closeAccount() {
   modal.value?.close()
   if (!account.value && (route.path === '/account' || route.path.startsWith('/account/'))) void navigateTo('/')
   void refreshAccount()
-}
-
-async function loadCart() {
-  cartStatus.value = 'pending'
-  try {
-    const { data } = await $fetch<MenuResponse>('/api/v1/menu')
-    cartProducts.value = data.flatMap(category => category.products)
-    cartStatus.value = 'success'
-  } catch {
-    cartStatus.value = 'error'
-  }
 }
 
 onMounted(async () => {
@@ -98,10 +67,10 @@ onMounted(async () => {
           </g>
         </svg>
       </button>
-      <button v-if="!adminWorkspace" class="bag" :aria-label="`سبد خرید، ${fa(count)} کالا`" @click="open('سبد خرید')">
+      <NuxtLink v-if="!adminWorkspace" to="/cart" class="bag" :aria-label="`سبد خرید، ${fa(count)} کالا`">
         <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8zM9 8a3 3 0 0 1 6 0"/></svg>
         <span class="bag-label">سبد خرید</span> <b aria-live="polite">{{ fa(count) }}</b>
-      </button>
+      </NuxtLink>
     </header>
     <main>
       <NuxtPage />
@@ -132,34 +101,8 @@ onMounted(async () => {
           <AccountForm v-model="account" @done="closeAccount" />
           <button v-if="account" class="outline" type="button" @click="modal?.close()">انصراف</button>
         </template>
-        <template v-else-if="panel === 'سبد خرید' && !count">
-          <p>سبد خرید شما خالی است.</p>
-          <NuxtLink class="primary" to="/menu" @click="modal?.close()">دیدن منو</NuxtLink>
-        </template>
         <template v-else>
-          <template v-if="panel === 'سبد خرید'">
-            <p v-if="cartStatus === 'pending'" role="status">در حال بررسی سبد خرید…</p>
-            <template v-else-if="cartStatus === 'error'">
-              <p role="alert">بارگیری سبد خرید ممکن نشد.</p>
-              <button class="outline" type="button" @click="loadCart">تلاش دوباره</button>
-            </template>
-            <template v-else>
-              <div v-for="item in selected" :key="cartLineKey(item.line)" class="row cart-row">
-                <div>
-                  <strong>{{ item.name }}</strong>
-                  <small v-if="item.labels.length" class="cart-options">{{ item.labels.join(' · ') }}</small>
-                  <small v-if="item.unavailable" class="cart-options auth-field-error">این انتخاب در دسترس نیست.</small>
-                </div>
-                <div class="step">
-                  <button :disabled="item.unavailable || item.line.quantity >= 100" :aria-label="'افزودن ' + item.name" @click="change(item.line, 1)">+</button>
-                  {{ fa(item.line.quantity) }}
-                  <button :aria-label="'کاهش ' + item.name" @click="change(item.line, -1)">−</button>
-                </div>
-              </div>
-              <p>برای ثبت نهایی سفارش با آشپزخانه تماس بگیرید.</p>
-            </template>
-          </template>
-          <p v-else-if="panel === 'پذیرایی'">برای هماهنگی منوی مهمانی، تعداد مهمان‌ها و زمان تحویل با ما تماس بگیرید.</p>
+          <p v-if="panel === 'پذیرایی'">برای هماهنگی منوی مهمانی، تعداد مهمان‌ها و زمان تحویل با ما تماس بگیرید.</p>
           <p v-else>برای پیگیری تلفنی سفارش، شماره موبایلی را که با آن سفارش داده‌اید اعلام کنید.</p>
           <a class="primary" href="tel:01332772501">تماس با کیشین <bdi dir="ltr">۰۱۳ ۳۲۷۷ ۲۵۰۱</bdi></a>
         </template>
@@ -167,8 +110,3 @@ onMounted(async () => {
     </dialog>
   </div>
 </template>
-
-<style scoped>
-.cart-row { gap:10px }
-.cart-options { display:block }
-</style>

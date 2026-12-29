@@ -8,7 +8,9 @@ const dialog = ref<HTMLDialogElement>()
 const variants = computed(() => props.product.ordering?.variants ?? [])
 const extras = computed(() => props.product.ordering?.extras ?? [])
 const variantId = ref(props.initial?.variant_id ?? variants.value.find(variant => variant.is_available)?.id ?? null)
-const extraIds = ref<number[]>([...(props.initial?.extra_ids ?? [])])
+const extraIds = ref<number[]>(extras.value.filter(extra =>
+  extra.is_available && props.initial?.extra_ids.includes(extra.id),
+).map(extra => extra.id))
 const failure = ref('')
 const quantity = ref(props.initial?.quantity ?? 1)
 const variant = computed(() => variants.value.find(item => item.id === variantId.value && item.is_available))
