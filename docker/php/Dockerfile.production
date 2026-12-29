@@ -8,7 +8,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf 'upload_max_filesize = 2M\npost_max_size = 9M\n' > "$PHP_INI_DIR/conf.d/kishin-uploads.ini"
 
 WORKDIR /var/www/html
 ENV COMPOSER_ALLOW_SUPERUSER=1

@@ -5,6 +5,7 @@ import type { MenuProduct } from '~/composables/useMenuCart'
 useHead({ title: 'مدیریت منو | کیشین', meta: [{ name: 'robots', content: 'noindex' }] })
 
 const { canManageMenu, accountStatus, refreshAccount } = useKishinAccount()
+const exhibition = useExhibitionMode()
 const openAccount = inject<() => void>('open-account')
 type AdminProduct = MenuProduct & { is_published: boolean, legacy_image_url: string | null, pricing?: MenuPricing }
 type AdminCategory = { slug: string, name: string, is_published: boolean, products: AdminProduct[] }
@@ -176,7 +177,7 @@ async function save() {
   <section class="admin-menu" aria-labelledby="admin-menu-title">
     <div class="menu-intro">
       <h1 id="admin-menu-title">مدیریت منو</h1>
-      <NuxtLink v-if="canManageMenu" class="outline promo-link" to="/admin/promo-codes">کدهای تخفیف</NuxtLink>
+      <NuxtLink v-if="canManageMenu && !exhibition" class="outline promo-link" to="/admin/promo-codes">کدهای تخفیف</NuxtLink>
       <p>غذاها، قیمت‌ها و وضعیت انتشار را مدیریت کنید.</p>
     </div>
 

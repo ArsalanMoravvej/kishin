@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ phone: string, staff: boolean, showLinks: boolean }>()
+defineProps<{ phone: string, staff: boolean, showProfileLinks: boolean }>()
 const emit = defineEmits(['logout'])
 const expanded = ref(false)
 const root = ref<HTMLElement>()
@@ -36,11 +36,11 @@ onUnmounted(() => {
     </button>
     <div v-show="expanded" id="account-links">
       <bdi dir="ltr">{{ phone }}</bdi>
-      <template v-if="showLinks">
+      <template v-if="showProfileLinks">
         <NuxtLink to="/account" @click="expanded = false">اطلاعات شخصی</NuxtLink>
         <NuxtLink to="/account/addresses" @click="expanded = false">نشانی‌های من</NuxtLink>
-        <NuxtLink v-if="staff" to="/admin/menu" @click="expanded = false">مدیریت منو</NuxtLink>
       </template>
+      <NuxtLink v-if="staff" to="/admin/menu" @click="expanded = false">مدیریت منو</NuxtLink>
       <button @click="close(); emit('logout')">خروج از حساب</button>
     </div>
   </div>
