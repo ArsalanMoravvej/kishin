@@ -4,7 +4,6 @@ namespace App\Domains\Cart\Actions;
 
 use App\Domains\Cart\Data\CartData;
 use App\Domains\Cart\Data\CartItemData;
-use App\Domains\Menu\Enums\MenuSaleType;
 use App\Domains\Ship\Actions\ParentAction;
 use App\Models\MenuCategory;
 use App\Models\MenuProduct;
@@ -103,7 +102,7 @@ final class ValidateCartAction extends ParentAction
         $price = $issues === [] ? $selection?->price_toman : null;
         $discount = $price === null
             ? 0
-            : $this->saleDiscount($price, $selection->sale_type, $selection->sale_amount);
+            : ($selection->sale_type?->discountFor($price, $selection->sale_amount) ?? 0);
         $subtotal = $price === null ? 0 : ($price + $extrasPrice) * $item->quantity;
 
         return [
@@ -121,18 +120,6 @@ final class ValidateCartAction extends ParentAction
             'status' => $product === null ? 'removed' : ($issues === [] ? 'available' : 'unavailable'),
             'issues' => $issues,
         ];
-    }
-
-    private function saleDiscount(int $price, ?MenuSaleType $type, ?int $amount): int
-    {
-        if ($type === null || $amount === null || ! $type->accepts($amount, $price)) {
-            return 0;
-        }
-
-        return match ($type) {
-            MenuSaleType::FixedPrice => $price - $amount,
-            MenuSaleType::Percentage => intdiv($price * $amount, 100),
-        };
     }
 
     /** @return array{code: string, message: string} */

@@ -16,7 +16,7 @@ final class MenuCategoryResource extends ParentResource
         return [
             'slug' => $this->slug,
             'name' => $this->name,
-            'products' => MenuProductResource::collection($this->products),
+            'products' => OrderableMenuProductResource::collection($this->products),
         ];
     }
 }

@@ -2,8 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Domains\Menu\Enums\MenuSaleType;
 use App\Models\MenuCategory;
+use App\Models\MenuProduct;
+use App\Models\MenuProductExtra;
+use App\Models\MenuProductVariant;
 use App\Models\User;
+use Database\Seeders\DemoMenuSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
 
@@ -47,6 +52,7 @@ final class MenuTest extends TestCase
                 'image_urls' => [],
                 'price_toman' => 280000,
                 'is_available' => false,
+                'ordering' => ['base_sale_price_toman' => null, 'variants' => [], 'extras' => []],
             ])
             ->assertJsonPath('data.0.products.1.slug', 'pepperoni')
             ->assertJsonPath('data.0.products.1.is_available', true);
@@ -64,6 +70,40 @@ final class MenuTest extends TestCase
             ->assertJsonCount(2, 'data.1.products')
             ->assertJsonPath('data.1.products.0.slug', 'pepperoni')
             ->assertJsonPath('data.1.products.1.slug', 'margherita');
+    }
+
+    public function test_public_prices_and_available_choices_match_the_cart_quote(): void
+    {
+        $this->seed(DemoMenuSeeder::class);
+        $pizza = MenuProduct::query()->where('slug', 'pizza')->firstOrFail();
+        $pizza->update(['sale_type' => MenuSaleType::FixedPrice, 'sale_amount' => 100000]);
+        $large = MenuProductVariant::factory()->for($pizza, 'product')->create([
+            'price_toman' => 400009,
+            'sale_type' => MenuSaleType::Percentage,
+            'sale_amount' => 10,
+        ]);
+        $small = MenuProductVariant::factory()->for($pizza, 'product')->create(['is_available' => false]);
+        $extra = MenuProductExtra::factory()->for($pizza, 'product')->create();
+        MenuProduct::query()->where('slug', 'alfredo')->update([
+            'sale_type' => MenuSaleType::FixedPrice,
+            'sale_amount' => 270000,
+        ]);
+
+        $this->getJson('/api/v1/menu')->assertOk()
+            ->assertJsonPath('data.0.products.0.ordering.base_sale_price_toman', null)
+            ->assertJsonPath('data.0.products.0.ordering.variants.0.id', $large->id)
+            ->assertJsonPath('data.0.products.0.ordering.variants.0.sale_price_toman', 360009)
+            ->assertJsonPath('data.0.products.0.ordering.variants.1.id', $small->id)
+            ->assertJsonPath('data.0.products.0.ordering.variants.1.is_available', false)
+            ->assertJsonPath('data.0.products.0.ordering.extras.0.price_toman', 50000)
+            ->assertJsonPath('data.1.products.0.ordering.base_sale_price_toman', 270000);
+
+        $this->postJson('/api/v1/cart/validate', ['items' => [[
+            'slug' => 'pizza',
+            'quantity' => 1,
+            'variant_id' => $large->id,
+            'extra_ids' => [$extra->id],
+        ]]])->assertOk()->assertJsonPath('data.total_toman', 410009);
     }
 
     public function test_unsupported_sorts_are_rejected_even_when_the_menu_is_empty(): void
