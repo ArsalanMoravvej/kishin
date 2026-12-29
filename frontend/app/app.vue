@@ -1,15 +1,31 @@
 <script setup lang="ts">
-import { type MenuProduct, type MenuResponse, useMenuCart } from '~/composables/useMenuCart'
+import { cartLineKey, type MenuProduct, type MenuResponse, useMenuCart } from '~/composables/useMenuCart'
 import { useTheme } from '~/composables/useTheme'
 import { useKishinAccount } from '~/composables/useKishinAccount'
 
 const { theme, toggleTheme } = useTheme()
 useHead({ htmlAttrs: { 'data-theme': () => theme.value ?? undefined } })
 
-const { cart, change, count } = useMenuCart()
+const { cart, change, count, restore } = useMenuCart()
 const cartProducts = ref<MenuProduct[]>([])
 const cartStatus = ref<'idle' | 'pending' | 'success' | 'error'>('idle')
-const selected = computed(() => cartProducts.value.filter(item => cart.value[item.slug]))
+const selected = computed(() => {
+  const products = new Map(cartProducts.value.map(item => [item.slug, item]))
+  return cart.value.map(line => {
+    const product = products.get(line.slug)
+    const variants = product?.ordering?.variants ?? []
+    const variant = variants.find(option => option.id === line.variant_id)
+    const extras = line.extra_ids.map(id => product?.ordering?.extras.find(option => option.id === id))
+    const labels = [
+      ...(line.variant_id !== null ? [variant?.name ?? 'نوع حذف‌شده'] : []),
+      ...extras.map(extra => extra?.name ?? 'افزودنی حذف‌شده'),
+    ]
+    const unavailable = !product?.is_available
+      || (line.variant_id === null ? variants.length > 0 : !variant?.is_available)
+      || extras.some(extra => !extra?.is_available)
+    return { line, labels, unavailable, name: product?.name ?? 'غذای حذف‌شده' }
+  })
+})
 const fa = (n: number) => n.toLocaleString('fa-IR')
 
 const modal = ref<HTMLDialogElement>()
@@ -40,10 +56,6 @@ async function loadCart() {
   try {
     const { data } = await $fetch<MenuResponse>('/api/v1/menu')
     cartProducts.value = data.flatMap(category => category.products)
-    const published = new Set(cartProducts.value.map(item => item.slug))
-    for (const slug of Object.keys(cart.value)) {
-      if (!published.has(slug)) change(slug, -cart.value[slug]!)
-    }
     cartStatus.value = 'success'
   } catch {
     cartStatus.value = 'error'
@@ -51,13 +63,7 @@ async function loadCart() {
 }
 
 onMounted(async () => {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem('kishin-cart') || '{}')
-    if (saved && typeof saved === 'object') {
-      cart.value = Object.fromEntries(Object.entries(saved)
-        .filter(([slug, quantity]) => /^[a-z0-9-]+$/.test(slug) && Number.isSafeInteger(quantity) && quantity > 0))
-    }
-  } catch {}
+  restore()
   await refreshAccount()
 })
 </script>
@@ -138,12 +144,16 @@ onMounted(async () => {
               <button class="outline" type="button" @click="loadCart">تلاش دوباره</button>
             </template>
             <template v-else>
-              <div v-for="item in selected" :key="item.slug" class="row">
-                <span>{{ item.name }} <small v-if="!item.is_available">(ناموجود)</small></span>
+              <div v-for="item in selected" :key="cartLineKey(item.line)" class="row cart-row">
+                <div>
+                  <strong>{{ item.name }}</strong>
+                  <small v-if="item.labels.length" class="cart-options">{{ item.labels.join(' · ') }}</small>
+                  <small v-if="item.unavailable" class="cart-options auth-field-error">این انتخاب در دسترس نیست.</small>
+                </div>
                 <div class="step">
-                  <button :disabled="!item.is_available" :aria-label="'افزودن ' + item.name" @click="change(item.slug, 1)">+</button>
-                  {{ fa(cart[item.slug]!) }}
-                  <button :aria-label="'کاهش ' + item.name" @click="change(item.slug, -1)">−</button>
+                  <button :disabled="item.unavailable || item.line.quantity >= 100" :aria-label="'افزودن ' + item.name" @click="change(item.line, 1)">+</button>
+                  {{ fa(item.line.quantity) }}
+                  <button :aria-label="'کاهش ' + item.name" @click="change(item.line, -1)">−</button>
                 </div>
               </div>
               <p>برای ثبت نهایی سفارش با آشپزخانه تماس بگیرید.</p>
@@ -157,3 +167,8 @@ onMounted(async () => {
     </dialog>
   </div>
 </template>
+
+<style scoped>
+.cart-row { gap:10px }
+.cart-options { display:block }
+</style>

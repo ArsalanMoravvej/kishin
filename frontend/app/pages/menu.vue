@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MenuResponse } from '~/composables/useMenuCart'
+import { baseSelection, type MenuProduct, type MenuResponse } from '~/composables/useMenuCart'
 
 useHead({ title: 'منوی غذا | کیشین' })
 
@@ -11,7 +11,46 @@ const sortOptions = [
 ]
 const productSort = ref('sort_order')
 const categorySlug = ref('')
-const { cart, change } = useMenuCart()
+const { quantityFor, change } = useMenuCart()
+const picker = ref<{ product: MenuProduct, category: string }>()
+const notice = ref('')
+let noticeTimer: ReturnType<typeof setTimeout>
+
+watch(notice, text => {
+  clearTimeout(noticeTimer)
+  if (text) noticeTimer = setTimeout(() => { notice.value = '' }, 3000)
+})
+onUnmounted(() => clearTimeout(noticeTimer))
+
+function orderable(item: MenuProduct) {
+  const variants = item.ordering?.variants ?? []
+  return item.is_available && (!variants.length || variants.some(variant => variant.is_available))
+}
+
+function hasOptions(item: MenuProduct) {
+  return !!(item.ordering?.variants.length || item.ordering?.extras.some(extra => extra.is_available))
+}
+
+function displayPrice(item: MenuProduct) {
+  const variants = item.ordering?.variants ?? []
+  const available = variants.filter(variant => variant.is_available)
+  if (variants.length) return Math.min(...(available.length ? available : variants).map(variant => variant.sale_price_toman ?? variant.price_toman))
+  return item.ordering?.base_sale_price_toman ?? item.price_toman
+}
+
+function add(item: MenuProduct, category: string) {
+  if (hasOptions(item)) {
+    picker.value = { product: item, category }
+    return
+  }
+  if (change(baseSelection(item.slug), 1, displayPrice(item))) announce(item)
+  else notice.value = 'ظرفیت این ردیف یا سبد خرید تکمیل شده است.'
+}
+
+function announce(item: MenuProduct) {
+  notice.value = ''
+  nextTick(() => { notice.value = item.name + ' به سبد خرید اضافه شد.' })
+}
 const { data, status, error, refresh } = await useFetch<MenuResponse>('/api/v1/menu', {
   key: 'public-menu',
   baseURL: import.meta.server ? config.menuApiBase : undefined,
@@ -20,7 +59,11 @@ const { data, status, error, refresh } = await useFetch<MenuResponse>('/api/v1/m
 const categories = computed(() => data.value?.data ?? [])
 const visible = computed(() => categories.value.filter(category =>
   category.products.length && (!categorySlug.value || categorySlug.value === category.slug),
-))
+).map(category => {
+  if (productSort.value === 'sort_order') return category
+  const direction = productSort.value === 'price_toman' ? 1 : -1
+  return { ...category, products: [...category.products].sort((a, b) => direction * (displayPrice(a) - displayPrice(b))) }
+}))
 const fa = (n: number) => n.toLocaleString('fa-IR')
 </script>
 
@@ -67,13 +110,19 @@ const fa = (n: number) => n.toLocaleString('fa-IR')
             <h3>{{ item.name }}</h3>
             <p>{{ item.description }}</p>
             <div class="row menu-price">
-              <span>{{ fa(item.price_toman) }} تومان</span>
-              <span v-if="!item.is_available" class="sold-out">ناموجود</span>
+              <span>
+                <template v-if="item.ordering?.variants.length">از </template>
+                <del v-else-if="displayPrice(item) !== item.price_toman">{{ fa(item.price_toman) }}</del>
+                {{ fa(displayPrice(item)) }} تومان
+              </span>
+              <span v-if="!orderable(item)" class="sold-out">ناموجود</span>
+              <button v-else-if="hasOptions(item)" type="button" class="choose-dish"
+                :aria-label="'انتخاب گزینه‌ها برای ' + item.name" @click="add(item, category.slug)">انتخاب گزینه‌ها</button>
               <div v-else class="step">
-                <button type="button" :aria-label="'افزودن ' + item.name" @click="change(item.slug, 1)">+</button>
-                <template v-if="cart[item.slug]">
-                  {{ fa(cart[item.slug]!) }}
-                  <button type="button" :aria-label="'کاهش ' + item.name" @click="change(item.slug, -1)">−</button>
+                <button type="button" :aria-label="'افزودن ' + item.name" @click="add(item, category.slug)">+</button>
+                <template v-if="quantityFor(baseSelection(item.slug))">
+                  {{ fa(quantityFor(baseSelection(item.slug))) }}
+                  <button type="button" :aria-label="'کاهش ' + item.name" @click="change(baseSelection(item.slug), -1)">−</button>
                 </template>
               </div>
             </div>
@@ -81,5 +130,15 @@ const fa = (n: number) => n.toLocaleString('fa-IR')
         </div>
       </section>
     </div>
+    <p v-if="notice" class="cart-notice" role="status">{{ notice }}</p>
+    <LazyMenuDishPicker v-if="picker" :product="picker.product" :category="picker.category"
+      @close="picker = undefined" @added="announce" />
   </div>
 </template>
+
+<style scoped>
+.choose-dish { border:1px solid var(--line); border-radius:30px; padding:6px 12px; color:var(--accent); font-weight:700; font-size:14px }
+.menu-price { gap:8px; flex-wrap:wrap }
+.menu-price del { color:var(--muted); font-size:.85em; margin-inline-end:4px }
+.cart-notice { position:fixed; z-index:4; inset:auto 50% 20px auto; transform:translateX(50%); width:max-content; max-width:90vw; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:9px 16px; border-radius:30px; box-shadow:0 6px 22px #0002 }
+</style>
