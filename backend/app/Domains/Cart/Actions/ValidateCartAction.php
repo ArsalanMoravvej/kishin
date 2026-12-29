@@ -13,7 +13,7 @@ use App\Models\User;
  * @phpstan-import-type PromoQuote from QuotePromoCodeAction
  *
  * @phpstan-type CartIssue array{code: string, message: string, extra_id?: int}
- * @phpstan-type CartLine array{slug: string, quantity: int, variant_id: int|null, extra_ids: list<int>, name: string|null, variant_name: string|null, unit_price_toman: int|null, extras_price_toman: int, sale_discount_toman: int, subtotal_before_discounts_toman: int, total_price_toman: int, status: string, issues: list<CartIssue>}
+ * @phpstan-type CartLine array{slug: string, quantity: int, variant_id: int|null, extra_ids: list<int>, extras: list<array{id: int, name: string, price_toman: int}>, name: string|null, variant_name: string|null, unit_price_toman: int|null, extras_price_toman: int, sale_discount_toman: int, subtotal_before_discounts_toman: int, total_price_toman: int, status: string, issues: list<CartIssue>}
  */
 final class ValidateCartAction extends ParentAction
 {
@@ -72,6 +72,7 @@ final class ValidateCartAction extends ParentAction
         $issues = [];
         $variant = $item->variant_id === null ? null : $product?->variants->find($item->variant_id);
         $extrasPrice = 0;
+        $extras = [];
 
         if ($product === null) {
             $issues[] = $this->issue('product_removed');
@@ -95,6 +96,7 @@ final class ValidateCartAction extends ParentAction
                 }
 
                 $extrasPrice += $extra->price_toman;
+                $extras[] = ['id' => $extra->id, 'name' => $extra->name, 'price_toman' => $extra->price_toman];
             }
         }
 
@@ -110,6 +112,7 @@ final class ValidateCartAction extends ParentAction
             'quantity' => $item->quantity,
             'variant_id' => $item->variant_id,
             'extra_ids' => $item->extra_ids,
+            'extras' => $extras,
             'name' => $product?->name,
             'variant_name' => $variant?->name,
             'unit_price_toman' => $price,

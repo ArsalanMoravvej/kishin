@@ -25,6 +25,7 @@ use App\Domains\Menu\Http\Controllers\MenuController;
 use App\Domains\Menu\Http\Controllers\UpdateMenuProductController;
 use App\Domains\Menu\Http\Controllers\UpdateMenuProductPricingController;
 use App\Domains\Menu\Http\Controllers\UploadMenuProductPhotosController;
+use App\Domains\Order\Http\Controllers\CreatePickupOrderController;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
@@ -66,6 +67,10 @@ Route::prefix('v1/checkout')->name('checkout.')->middleware('web')->group(functi
     Route::post('pickup/review', ReviewPickupCheckoutController::class)
         ->middleware('throttle:cart-validation')
         ->name('pickup.review');
+});
+
+Route::prefix('v1/orders')->name('orders.')->middleware(['web', 'throttle:cart-validation'])->group(function () {
+    Route::post('/', CreatePickupOrderController::class)->name('store');
 });
 
 Route::prefix('v1/admin/menu')->name('admin.menu.')->middleware('web')->group(function () {
