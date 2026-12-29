@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domains\Auth\Notifications\Channels\MailpitSmsChannel;
+use App\Domains\Auth\Notifications\Channels\SmsIrChannel;
 use App\Domains\Auth\Support\Digits;
 use App\Domains\Location\Contracts\MapProvider;
 use App\Domains\Location\Services\NeshanMapProvider;
@@ -52,10 +53,12 @@ class AppServiceProvider extends ParentServiceProvider
             ? Response::allow()
             : Response::deny(__('menu.staff_only')));
 
-        Notification::extend('sms', function (): MailpitSmsChannel {
-            abort_unless(app()->isLocal(), 503, __('auth.unavailable'));
+        Notification::extend('sms', function (): MailpitSmsChannel|SmsIrChannel {
+            if (app()->isLocal()) {
+                return new MailpitSmsChannel;
+            }
 
-            return new MailpitSmsChannel;
+            return new SmsIrChannel;
         });
 
         $limited = fn (Request $request, array $headers): JsonResponse => response()->json([

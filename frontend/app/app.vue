@@ -4,6 +4,10 @@ import { useTheme } from '~/composables/useTheme'
 import { useKishinAccount } from '~/composables/useKishinAccount'
 
 const exhibition = useExhibitionMode()
+const https = import.meta.server
+  ? useRequestHeaders(['x-forwarded-proto'])['x-forwarded-proto'] === 'https'
+  : window.location.protocol === 'https:'
+const phoneAuth = !exhibition || (https && String(useRuntimeConfig().public.phoneAuthEnabled) === 'true')
 const { theme, toggleTheme } = useTheme()
 useHead({ htmlAttrs: { 'data-theme': () => theme.value ?? undefined } })
 
@@ -33,9 +37,8 @@ function closeAccount() {
 }
 
 onMounted(async () => {
-  if (exhibition) return
-  restore()
-  await refreshAccount()
+  if (!exhibition) restore()
+  if (phoneAuth) await refreshAccount()
 })
 </script>
 
@@ -59,8 +62,8 @@ onMounted(async () => {
         <button @click="open('پذیرایی')">پذیرایی</button>
         <button @click="open('پیگیری سفارش')">پیگیری سفارش</button>
       </nav>
-      <AccountDropdown v-if="!exhibition && account" :phone="account" :staff="canManageMenu" @logout="open(logoutTitle)" />
-      <button v-else-if="!exhibition" class="login" :aria-label="loginTitle" @click="open(loginTitle)">
+      <AccountDropdown v-if="phoneAuth && account" :phone="account" :staff="canManageMenu" :show-links="!exhibition" @logout="open(logoutTitle)" />
+      <button v-else-if="phoneAuth" class="login" :aria-label="loginTitle" @click="open(loginTitle)">
         <span>{{ loginTitle }}</span>
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
       </button>
@@ -101,7 +104,7 @@ onMounted(async () => {
         <span v-else>Pizza | Pasta | Sandwich</span>
       </div>
     </footer>
-    <dialog v-if="!exhibition" ref="modal" aria-labelledby="dialog-title" @click.self="modal?.close()" @close="panel = ''">
+    <dialog v-if="phoneAuth" ref="modal" aria-labelledby="dialog-title" @click.self="modal?.close()" @close="panel = ''">
       <div class="inside">
         <div class="row"><h3 id="dialog-title">{{ panel }}</h3><button class="dialog-close" type="button" aria-label="بستن" @click="modal?.close()">×</button></div>
         <template v-if="panel === loginTitle || panel === logoutTitle">

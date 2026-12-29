@@ -18,6 +18,11 @@ return [
         'key' => env('NESHAN_SERVICE_API_KEY'),
     ],
 
+    'smsir' => [
+        'key' => env('SMSIR_API_KEY'),
+        'otp_template_id' => env('SMSIR_OTP_TEMPLATE_ID'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

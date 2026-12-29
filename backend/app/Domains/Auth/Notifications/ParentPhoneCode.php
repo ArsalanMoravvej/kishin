@@ -17,6 +17,11 @@ abstract class ParentPhoneCode extends ParentNotification
         return ['sms'];
     }
 
+    public function token(): string
+    {
+        return $this->code;
+    }
+
     abstract public function toSms(object $notifiable): string;
 
     abstract public function subject(): string;

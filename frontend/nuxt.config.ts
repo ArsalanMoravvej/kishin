@@ -4,6 +4,7 @@ export default defineNuxtConfig({
     menuApiBase: 'http://localhost:8080',
     public: {
       siteMode: 'exhibition',
+      phoneAuthEnabled: false,
       neshanWebApiKey: '',
       mapCenter: { latitude: 37.2808, longitude: 49.5832 },
     },

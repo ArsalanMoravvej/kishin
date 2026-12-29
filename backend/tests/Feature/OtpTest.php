@@ -6,8 +6,10 @@ use App\Domains\Auth\Notifications\PhoneVerificationCode;
 use App\Models\PhoneVerification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Symfony\Component\Mime\Email;
@@ -116,5 +118,40 @@ class OtpTest extends TestCase
 
         $this->assertDatabaseCount('phone_verifications', 0);
         $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_configured_sms_sends_the_existing_otp_through_sms_ir(): void
+    {
+        $url = 'https://api.sms.ir/v1/send/verify';
+        config(['services.smsir.key' => 'test-key', 'services.smsir.otp_template_id' => '123456']);
+        Http::preventStrayRequests();
+        Http::fake([$url => Http::response(['status' => 1])]);
+
+        $this->postJson(self::ENDPOINT, ['phone' => '۰۹۱۲۱۲۳۴۵۶۷'])->assertAccepted();
+
+        $verification = PhoneVerification::query()->sole();
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => $request->url() === $url
+            && $request->method() === 'POST'
+            && $request->hasHeader('X-API-KEY', 'test-key')
+            && $request['mobile'] === '9121234567'
+            && $request['templateId'] === 123456
+            && $request['parameters'][0]['name'] === 'Code'
+            && Hash::check($request['parameters'][0]['value'], $verification->code_hash));
+    }
+
+    public function test_provider_rejection_returns_a_generic_error_and_clears_the_failed_code(): void
+    {
+        $url = 'https://api.sms.ir/v1/send/verify';
+        config(['services.smsir.key' => 'test-key', 'services.smsir.otp_template_id' => '123456']);
+        Http::preventStrayRequests();
+        Http::fake([$url => Http::response(['status' => 10, 'message' => 'Provider detail'])]);
+
+        $this->postJson(self::ENDPOINT, ['phone' => '09121234567'])
+            ->assertServiceUnavailable()
+            ->assertJsonPath('message', __('auth.unavailable'));
+
+        Http::assertSentCount(1);
+        $this->assertDatabaseCount('phone_verifications', 0);
     }
 }
