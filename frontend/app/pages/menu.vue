@@ -4,6 +4,7 @@ import { baseSelection, type MenuProduct, type MenuResponse } from '~/composable
 useHead({ title: 'منوی غذا | کیشین' })
 
 const config = useRuntimeConfig()
+const exhibition = useExhibitionMode()
 const sortOptions = [
   { value: 'sort_order', label: 'ترتیب منو' },
   { value: 'price_toman', label: 'کمترین قیمت' },
@@ -31,10 +32,14 @@ function hasOptions(item: MenuProduct) {
   return !!(item.ordering?.variants.length || item.ordering?.extras.some(extra => extra.is_available))
 }
 
+function variantPrice(variant: NonNullable<MenuProduct['ordering']>['variants'][number]) {
+  return variant.sale_price_toman ?? variant.price_toman
+}
+
 function displayPrice(item: MenuProduct) {
   const variants = item.ordering?.variants ?? []
   const available = variants.filter(variant => variant.is_available)
-  if (variants.length) return Math.min(...(available.length ? available : variants).map(variant => variant.sale_price_toman ?? variant.price_toman))
+  if (variants.length) return Math.min(...(available.length ? available : variants).map(variantPrice))
   return item.ordering?.base_sale_price_toman ?? item.price_toman
 }
 
@@ -116,22 +121,37 @@ const fa = (n: number) => n.toLocaleString('fa-IR')
                 {{ fa(displayPrice(item)) }} تومان
               </span>
               <span v-if="!orderable(item)" class="sold-out">ناموجود</span>
-              <button v-else-if="hasOptions(item)" type="button" class="choose-dish"
-                :aria-label="'انتخاب گزینه‌ها برای ' + item.name" @click="add(item, category.slug)">انتخاب گزینه‌ها</button>
-              <div v-else class="step">
-                <button type="button" :aria-label="'افزودن ' + item.name" @click="add(item, category.slug)">+</button>
-                <template v-if="quantityFor(baseSelection(item.slug))">
-                  {{ fa(quantityFor(baseSelection(item.slug))) }}
-                  <button type="button" :aria-label="'کاهش ' + item.name" @click="change(baseSelection(item.slug), -1)">−</button>
-                </template>
-              </div>
+              <template v-else-if="!exhibition">
+                <button v-if="hasOptions(item)" type="button" class="choose-dish"
+                  :aria-label="'انتخاب گزینه‌ها برای ' + item.name" @click="add(item, category.slug)">انتخاب گزینه‌ها</button>
+                <div v-else class="step">
+                  <button type="button" :aria-label="'افزودن ' + item.name" @click="add(item, category.slug)">+</button>
+                  <template v-if="quantityFor(baseSelection(item.slug))">
+                    {{ fa(quantityFor(baseSelection(item.slug))) }}
+                    <button type="button" :aria-label="'کاهش ' + item.name" @click="change(baseSelection(item.slug), -1)">−</button>
+                  </template>
+                </div>
+              </template>
             </div>
+            <details v-if="exhibition && item.ordering && (item.ordering.variants.length || item.ordering.extras.length)" class="catalog-options">
+              <summary>اندازه‌ها و افزودنی‌ها</summary>
+              <ul>
+                <li v-for="variant in item.ordering.variants" :key="'variant-' + variant.id">
+                  <span>{{ variant.name }}</span>
+                  <span>{{ variant.is_available ? fa(variantPrice(variant)) + ' تومان' : 'ناموجود' }}</span>
+                </li>
+                <li v-for="extra in item.ordering.extras" :key="'extra-' + extra.id">
+                  <span>{{ extra.name }}</span>
+                  <span>{{ extra.is_available ? '+ ' + fa(extra.price_toman) + ' تومان' : 'ناموجود' }}</span>
+                </li>
+              </ul>
+            </details>
           </article>
         </div>
       </section>
     </div>
     <p v-if="notice" class="cart-notice" role="status">{{ notice }}</p>
-    <LazyMenuDishPicker v-if="picker" :product="picker.product" :category="picker.category"
+    <LazyMenuDishPicker v-if="!exhibition && picker" :product="picker.product" :category="picker.category"
       @close="picker = undefined" @added="announce" />
   </div>
 </template>
@@ -140,5 +160,9 @@ const fa = (n: number) => n.toLocaleString('fa-IR')
 .choose-dish { border:1px solid var(--line); border-radius:30px; padding:6px 12px; color:var(--accent); font-weight:700; font-size:14px }
 .menu-price { gap:8px; flex-wrap:wrap }
 .menu-price del { color:var(--muted); font-size:.85em; margin-inline-end:4px }
+.catalog-options { border-top:1px solid var(--line); padding-block-start:5px; font-size:14px }
+.catalog-options summary { cursor:pointer; padding-block:5px; font-weight:700 }
+.catalog-options ul { padding:0; margin:4px 0 0; list-style:none; color:var(--muted) }
+.catalog-options li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 6px; padding-block:3px }
 .cart-notice { position:fixed; z-index:4; inset:auto 50% 20px auto; transform:translateX(50%); width:max-content; max-width:90vw; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:9px 16px; border-radius:30px; box-shadow:0 6px 22px #0002 }
 </style>

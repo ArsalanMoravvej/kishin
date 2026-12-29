@@ -67,6 +67,7 @@ services:
     environment:
       NUXT_TELEMETRY_DISABLED: "1"
       NUXT_MENU_API_BASE: http://app:8000
+      NUXT_PUBLIC_SITE_MODE: "${NUXT_PUBLIC_SITE_MODE:-exhibition}"
       NUXT_PUBLIC_NESHAN_WEB_API_KEY: "${NESHAN_WEB_API_KEY:-}"
     command: ["sh", "-c", "pnpm install --frozen-lockfile && exec pnpm dev --host 0.0.0.0"]
     healthcheck:

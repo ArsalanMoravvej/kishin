@@ -3,6 +3,7 @@ import type { MenuProduct } from '~/composables/useMenuCart'
 import { useTheme } from '~/composables/useTheme'
 
 const config = useRuntimeConfig()
+const exhibition = useExhibitionMode()
 const { data, error } = await useFetch<{ data: MenuProduct[] }>('/api/v1/menu/featured', {
   key: 'featured-menu',
   baseURL: import.meta.server ? config.menuApiBase : undefined,
@@ -23,14 +24,15 @@ const openCatering = inject<() => void>('open-catering')
 <template>
   <section class="hero">
     <div class="copy">
-      <strong>آشپزخانه و کترینگ کیشین</strong>
+      <strong>{{ exhibition ? 'آشپزخانهٔ کیشین' : 'آشپزخانه و کترینگ کیشین' }}</strong>
       <h1>از آشپزخانه‌ی ما<br><span>تا میز شما</span></h1>
-      <p>پیتزا، پاستا و ساندویچ برای یک نفر یا یک مهمانی</p>
+      <p>{{ exhibition ? 'پیتزا، پاستا و ساندویچ از آشپزخانهٔ کیشین در رشت' : 'پیتزا، پاستا و ساندویچ برای یک نفر یا یک مهمانی' }}</p>
       <div class="actions">
         <NuxtLink class="primary" to="/menu">دیدن منو
           <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
         </NuxtLink>
-        <button class="outline" @click="openCatering?.()">سفارش گروهی</button>
+        <a v-if="exhibition" class="outline" href="#contact">تماس با کیشین</a>
+        <button v-else class="outline" @click="openCatering?.()">سفارش گروهی</button>
       </div>
     </div>
     <picture class="art">
@@ -51,7 +53,7 @@ const openCatering = inject<() => void>('open-catering')
           <MenuProductArt :item="item" />
           <h3>{{ item.name }}</h3>
           <p>{{ item.description }}</p>
-          <span class="featured-price">{{ fa(item.price_toman) }} تومان</span>
+          <span v-if="!exhibition" class="featured-price">{{ fa(item.price_toman) }} تومان</span>
         </NuxtLink>
       </article>
     </div>

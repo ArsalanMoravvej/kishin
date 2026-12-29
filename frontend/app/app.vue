@@ -3,6 +3,7 @@ import { useMenuCart } from '~/composables/useMenuCart'
 import { useTheme } from '~/composables/useTheme'
 import { useKishinAccount } from '~/composables/useKishinAccount'
 
+const exhibition = useExhibitionMode()
 const { theme, toggleTheme } = useTheme()
 useHead({ htmlAttrs: { 'data-theme': () => theme.value ?? undefined } })
 
@@ -32,6 +33,7 @@ function closeAccount() {
 }
 
 onMounted(async () => {
+  if (exhibition) return
   restore()
   await refreshAccount()
 })
@@ -47,14 +49,18 @@ onMounted(async () => {
         <span class="staff-tag">پنل مدیریت</span>
         <NuxtLink to="/menu">بازگشت به منوی مشتریان <span aria-hidden="true">←</span></NuxtLink>
       </div>
+      <nav v-else-if="exhibition" class="exhibit-nav" aria-label="ناوبری اصلی">
+        <NuxtLink to="/menu">منو</NuxtLink>
+        <a href="#contact">تماس</a>
+      </nav>
       <nav v-else>
         <NuxtLink to="/menu">منوی غذا</NuxtLink>
         <NuxtLink v-if="canManageMenu" to="/admin/menu">مدیریت منو</NuxtLink>
         <button @click="open('پذیرایی')">پذیرایی</button>
         <button @click="open('پیگیری سفارش')">پیگیری سفارش</button>
       </nav>
-      <AccountDropdown v-if="account" :phone="account" :staff="canManageMenu" @logout="open(logoutTitle)" />
-      <button v-else class="login" :aria-label="loginTitle" @click="open(loginTitle)">
+      <AccountDropdown v-if="!exhibition && account" :phone="account" :staff="canManageMenu" @logout="open(logoutTitle)" />
+      <button v-else-if="!exhibition" class="login" :aria-label="loginTitle" @click="open(loginTitle)">
         <span>{{ loginTitle }}</span>
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
       </button>
@@ -67,7 +73,7 @@ onMounted(async () => {
           </g>
         </svg>
       </button>
-      <NuxtLink v-if="!adminWorkspace" to="/cart" class="bag" :aria-label="`سبد خرید، ${fa(count)} کالا`">
+      <NuxtLink v-if="!exhibition && !adminWorkspace" to="/cart" class="bag" :aria-label="`سبد خرید، ${fa(count)} کالا`">
         <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8zM9 8a3 3 0 0 1 6 0"/></svg>
         <span class="bag-label">سبد خرید</span> <b aria-live="polite">{{ fa(count) }}</b>
       </NuxtLink>
@@ -75,12 +81,12 @@ onMounted(async () => {
     <main>
       <NuxtPage />
     </main>
-    <footer v-if="!adminWorkspace">
+    <footer v-if="!adminWorkspace" id="contact">
       <div class="brand">
         <img width="104" height="104" src="/kishin/brand-badge.svg" alt="نشان کیشین">
         <img width="153" height="47" src="/kishin/wordmark.svg" alt="کیشین">
       </div>
-      <div class="mobile">
+      <div v-if="!exhibition" class="mobile">
         <NuxtLink to="/menu">منو</NuxtLink>
         <NuxtLink v-if="canManageMenu" to="/admin/menu">مدیریت منو</NuxtLink>
         <NuxtLink v-if="account" to="/account">حساب من</NuxtLink>
@@ -91,10 +97,11 @@ onMounted(async () => {
         <a href="https://www.instagram.com/kishin_kitchen/">@kishin_kitchen</a>
         <a href="tel:01332772501">013 3277 2501</a>
         <a href="tel:09351754189">0935 175 4189</a>
-        Pizza | Pasta | Sandwich
+        <span v-if="exhibition" dir="rtl">آشپزخانهٔ کیشین · رشت</span>
+        <span v-else>Pizza | Pasta | Sandwich</span>
       </div>
     </footer>
-    <dialog ref="modal" aria-labelledby="dialog-title" @click.self="modal?.close()" @close="panel = ''">
+    <dialog v-if="!exhibition" ref="modal" aria-labelledby="dialog-title" @click.self="modal?.close()" @close="panel = ''">
       <div class="inside">
         <div class="row"><h3 id="dialog-title">{{ panel }}</h3><button class="dialog-close" type="button" aria-label="بستن" @click="modal?.close()">×</button></div>
         <template v-if="panel === loginTitle || panel === logoutTitle">
@@ -110,3 +117,17 @@ onMounted(async () => {
     </dialog>
   </div>
 </template>
+
+
+<style scoped>
+.exhibit-nav { display:flex; margin-inline-start:auto; gap:clamp(10px,2.4vw,27px); font-weight:700 }
+.exhibit-nav a { white-space:nowrap; padding-block:8px }
+.exhibit-nav [aria-current=page] { color:var(--accent) }
+#contact { scroll-margin-top:20px }
+@media(max-width:420px) {
+  .exhibit-nav { font-size:14px }
+  header:has(.exhibit-nav) { gap:8px }
+  header:has(.exhibit-nav) .logo { width:clamp(82px,26vw,118px) }
+  header:has(.exhibit-nav) .theme-toggle { flex-basis:38px; height:38px }
+}
+</style>
