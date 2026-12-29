@@ -8,6 +8,7 @@ use App\Domains\Cart\Http\Controllers\CreatePromoCodeController;
 use App\Domains\Cart\Http\Controllers\ListPromoCodesController;
 use App\Domains\Cart\Http\Controllers\UpdatePromoCodeController;
 use App\Domains\Cart\Http\Controllers\ValidateCartController;
+use App\Domains\Checkout\Http\Controllers\ReviewPickupCheckoutController;
 use App\Domains\Customer\Http\Controllers\CreateAddressController;
 use App\Domains\Customer\Http\Controllers\DeleteAddressController;
 use App\Domains\Customer\Http\Controllers\GetAddressesController;
@@ -59,6 +60,12 @@ Route::prefix('v1/cart')->name('cart.')->group(function () {
     Route::post('validate', ValidateCartController::class)
         ->middleware([EncryptCookies::class, StartSession::class, 'throttle:cart-validation'])
         ->name('validate');
+});
+
+Route::prefix('v1/checkout')->name('checkout.')->middleware('web')->group(function () {
+    Route::post('pickup/review', ReviewPickupCheckoutController::class)
+        ->middleware('throttle:cart-validation')
+        ->name('pickup.review');
 });
 
 Route::prefix('v1/admin/menu')->name('admin.menu.')->middleware('web')->group(function () {

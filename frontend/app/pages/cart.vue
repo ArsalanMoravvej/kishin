@@ -1,31 +1,12 @@
 <script setup lang="ts">
 import { cartLineKey, type CartLine, type MenuProduct, type MenuResponse } from '~/composables/useMenuCart'
 
-useHead({ title: 'سبد خرید | کیشین' })
+import { acceptedCartQuoteStorageKey as quoteKey, cartPromoStorageKey as promoKey, type CartQuote } from '~/types/cartQuote'
 
-interface CartIssue { code: string, message: string, extra_id?: number }
-interface QuotedLine extends CartLine {
-  name: string | null
-  variant_name: string | null
-  status: 'available' | 'unavailable' | 'removed'
-  total_price_toman: number
-  issues: CartIssue[]
-}
-interface CartQuote {
-  items: QuotedLine[]
-  subtotal_before_discounts_toman: number
-  sale_discount_toman: number
-  promo: { code: string, status: string, discount_toman: number, message: string } | null
-  total_toman: number
-  maximum_quantity: number
-  minimum_order_toman: number
-  issues: CartIssue[]
-  can_checkout: boolean
-}
+useHead({ title: 'سبد خرید | کیشین' })
 
 const { cart, count, change, rememberPrices } = useMenuCart()
 const { account, accountStatus, refreshAccount } = useKishinAccount()
-const login = inject<() => void>('open-account')
 const catalog = shallowRef<Map<string, { product: MenuProduct, category: string }>>(new Map())
 const catalogError = ref(false)
 const mounted = ref(false)
@@ -38,8 +19,6 @@ const promoError = ref('')
 const previousTotal = ref<number>()
 const selection = ref<{ line: CartLine, product: MenuProduct, category: string }>()
 let lastAccepted: { key: string, total: number } | undefined
-const promoKey = 'kishin-cart-promo'
-const quoteKey = 'kishin-cart-quote'
 
 const items = computed(() => cart.value.map(({ slug, quantity, variant_id, extra_ids }) => ({ slug, quantity, variant_id, extra_ids })))
 const fingerprint = computed(() => JSON.stringify([promoCode.value, items.value]))
@@ -262,10 +241,9 @@ onUnmounted(() => activeRequest?.abort())
         </form>
 
         <div class="sum-row total"><span>جمع سفارش</span><strong>{{ quote ? fa(quote.total_toman) : '—' }} <small v-if="quote">تومان</small></strong></div>
-        <button v-if="accountStatus === 'guest'" type="button" class="primary continue" :disabled="!ready" @click="login?.()">ورود برای ادامه</button>
-        <button v-else-if="accountStatus === 'error'" type="button" class="outline continue" @click="refreshAccount">بررسی دوبارهٔ حساب</button>
-        <a v-else-if="account && ready" class="primary continue" href="tel:01332772501">ادامهٔ سفارش تلفنی</a>
-        <p v-if="account" class="hint">ثبت آنلاین سفارش هنوز فعال نیست.</p>
+        <button v-if="accountStatus === 'error'" type="button" class="outline continue" @click="refreshAccount">بررسی دوبارهٔ حساب</button>
+        <NuxtLink v-else-if="ready" class="primary continue" to="/checkout">ادامهٔ ثبت سفارش</NuxtLink>
+        <button v-else type="button" class="primary continue" disabled>ادامهٔ ثبت سفارش</button>
       </section>
     </div>
 
