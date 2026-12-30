@@ -16,8 +16,8 @@ if [[ "$(git branch --show-current)" != main || -n "$(git status --porcelain --u
   exit 1
 fi
 
-export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $HOME/.ssh/kishin_github"
-git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= fetch --no-tags \
+  https://github.com/ArsalanMoravvej/kishin.git refs/heads/main:refs/remotes/origin/main
 git merge-base --is-ancestor "$release" origin/main
 
 if [[ "$(git rev-parse HEAD)" != "$release" ]] && git merge-base --is-ancestor "$release" HEAD; then
