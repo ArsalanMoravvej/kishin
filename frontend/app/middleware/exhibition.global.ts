@@ -3,7 +3,11 @@ const hiddenSections = new Set(['account', 'admin', 'cart', 'checkout', 'orders'
 export default defineNuxtRouteMiddleware((to) => {
   if (!useExhibitionMode()) return
 
-  if (to.path.replace(/\/$/, '') === '/admin/menu' && usePhoneAuthEnabled()) return
+  const https = import.meta.server
+    ? useRequestHeaders(['x-forwarded-proto'])['x-forwarded-proto'] === 'https'
+    : window.location.protocol === 'https:'
+
+  if (to.path.replace(/\/$/, '') === '/admin/menu' && (https || import.meta.dev)) return
 
   const section = to.path.split('/')[1]?.toLowerCase()
   if (section && hiddenSections.has(section)) {

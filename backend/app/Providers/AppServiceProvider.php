@@ -74,6 +74,9 @@ class AppServiceProvider extends ParentServiceProvider
         RateLimiter::for('otp', fn (Request $request): Limit => Limit::perMinute(10)
             ->by($request->ip())->response($limited));
 
+        RateLimiter::for('staff-login', fn (Request $request): Limit => Limit::perMinute(5)
+            ->by($request->ip())->response($limited));
+
         RateLimiter::for('verification', function (Request $request) use ($limited): array {
             $limits = [Limit::perMinute(30)->by('ip:'.$request->ip())->response($limited)];
             $phone = Digits::normalize($request->input('phone'));

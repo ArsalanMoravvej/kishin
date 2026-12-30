@@ -4,9 +4,74 @@ import type { MenuProduct } from '~/composables/useMenuCart'
 
 useHead({ title: 'مدیریت منو | کیشین', meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { canManageMenu, accountStatus, refreshAccount } = useKishinAccount()
 const exhibition = useExhibitionMode()
+const customer = useKishinAccount()
+const staffStatus = ref<'pending' | 'guest' | 'authenticated' | 'error'>('pending')
+const canManageMenu = computed(() => exhibition ? staffStatus.value === 'authenticated' : customer.canManageMenu.value)
+const accountStatus = computed(() => exhibition ? staffStatus.value : customer.accountStatus.value)
 const openAccount = inject<() => void>('open-account')
+const staffPassword = ref('')
+const authError = ref('')
+const authBusy = ref(false)
+const categoryName = ref('')
+const categoryError = ref('')
+const categoryBusy = ref(false)
+const staffSessionUrl = '/api/v1/admin/session'
+
+function csrfHeaders() {
+  const token = document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))?.slice(11)
+  if (!token) throw new Error('Missing CSRF cookie')
+  return { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(token) }
+}
+
+function errorMessage(error: unknown, fallback: string) {
+  const message = (error as { data?: { message?: string } }).data?.message
+  return message && /[آ-ی]/.test(message) ? message : fallback
+}
+
+async function refreshAccount() {
+  if (!exhibition) return customer.refreshAccount()
+
+  staffStatus.value = 'pending'
+  try {
+    const { data } = await $fetch<{ data: { authenticated: boolean } }>(staffSessionUrl, { retry: 0 })
+    staffStatus.value = data.authenticated ? 'authenticated' : 'guest'
+  } catch {
+    staffStatus.value = 'error'
+  }
+}
+
+async function submitStaffSession(action: 'login' | 'logout') {
+  if (authBusy.value) return
+
+  authBusy.value = true
+  authError.value = ''
+  try {
+    const { data } = await $fetch<{ data: { authenticated: boolean } }>(`${staffSessionUrl}/${action}`, {
+      method: 'POST',
+      headers: csrfHeaders(),
+      body: action === 'login' ? { password: staffPassword.value } : {},
+      retry: 0,
+    })
+    staffPassword.value = ''
+    staffStatus.value = data.authenticated ? 'authenticated' : 'guest'
+    if (!data.authenticated) {
+      resetForm()
+      saved.value = null
+      categoryName.value = ''
+      categoryError.value = ''
+    }
+  } catch (error) {
+    if ((error as { status?: number }).status === 419) await refreshAccount()
+    authError.value = errorMessage(error, 'درخواست انجام نشد. دوباره تلاش کنید.')
+  } finally {
+    authBusy.value = false
+  }
+}
+
+onMounted(() => {
+  if (exhibition) void refreshAccount()
+})
 type AdminProduct = MenuProduct & { is_published: boolean, legacy_image_url: string | null, pricing?: MenuPricing }
 type AdminCategory = { slug: string, name: string, is_published: boolean, products: AdminProduct[] }
 
@@ -23,6 +88,30 @@ watch(canManageMenu, allowed => {
 const categories = computed(() => data.value?.data ?? [])
 const pricingProduct = ref<AdminProduct>()
 const categorySlug = ref('')
+
+async function addCategory() {
+  if (!canManageMenu.value || categoryBusy.value) return
+
+  categoryBusy.value = true
+  categoryError.value = ''
+  try {
+    const { data: category } = await $fetch<{ data: AdminCategory }>('/api/v1/admin/menu/categories', {
+      method: 'POST',
+      headers: csrfHeaders(),
+      body: { name: categoryName.value },
+      retry: 0,
+    })
+    categoryName.value = ''
+    if (!editingSlug.value && !pendingUpload.value) categorySlug.value = category.slug
+    await refresh()
+    await refreshNuxtData(['public-menu', 'featured-menu'])
+  } catch (error) {
+    if ([401, 403, 419].includes((error as { status?: number }).status ?? 0)) await refreshAccount()
+    categoryError.value = errorMessage(error, 'افزودن دسته‌بندی انجام نشد. دوباره تلاش کنید.')
+  } finally {
+    categoryBusy.value = false
+  }
+}
 
 watch(canManageMenu, allowed => {
   if (!allowed) pricingProduct.value = undefined
@@ -104,14 +193,7 @@ async function save() {
   saved.value = null
 
   try {
-    const csrf = document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))?.slice(11)
-    if (!csrf) {
-      await refreshAccount()
-      failure.value = 'نشست به‌روزرسانی شد. دوباره ذخیره کنید.'
-      return
-    }
-
-    const headers = { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(csrf) }
+    const headers = csrfHeaders()
     const base = '/api/v1/admin/menu'
     let result = pendingUpload.value
     if (result === null && category) {
@@ -178,7 +260,10 @@ async function save() {
     <div class="menu-intro">
       <h1 id="admin-menu-title">مدیریت منو</h1>
       <NuxtLink v-if="canManageMenu && !exhibition" class="outline promo-link" to="/admin/promo-codes">کدهای تخفیف</NuxtLink>
+      <button v-if="canManageMenu && exhibition" class="outline promo-link" type="button" :disabled="authBusy"
+        @click="submitStaffSession('logout')">خروج از پنل</button>
       <p>غذاها، قیمت‌ها و وضعیت انتشار را مدیریت کنید.</p>
+      <p v-if="authError && canManageMenu" class="auth-field-error" role="alert">{{ authError }}</p>
     </div>
 
     <div class="admin-menu-panel">
@@ -188,8 +273,17 @@ async function save() {
         <button class="outline" type="button" @click="refreshAccount">تلاش دوباره</button>
       </template>
       <template v-else-if="accountStatus === 'guest'">
-        <p>برای مدیریت منو وارد حساب کاربری شوید.</p>
-        <button class="primary" type="button" @click="openAccount?.()">ورود به حساب</button>
+        <form v-if="exhibition" class="staff-login-form" @submit.prevent="submitStaffSession('login')">
+          <label>رمز ورود پنل
+            <input v-model="staffPassword" type="password" dir="ltr" autocomplete="current-password" maxlength="72" required :disabled="authBusy">
+          </label>
+          <p v-if="authError" class="auth-field-error" role="alert">{{ authError }}</p>
+          <button class="primary" type="submit" :disabled="authBusy">ورود به پنل</button>
+        </form>
+        <template v-else>
+          <p>برای مدیریت منو وارد حساب کاربری شوید.</p>
+          <button class="primary" type="button" @click="openAccount?.()">ورود به حساب</button>
+        </template>
       </template>
       <p v-else-if="!canManageMenu" role="alert">برای مدیریت منو دسترسی لازم را ندارید.</p>
       <div v-else-if="error">
@@ -197,9 +291,18 @@ async function save() {
         <button class="outline" type="button" @click="refresh()">تلاش دوباره</button>
       </div>
       <p v-else-if="!data && (status === 'idle' || status === 'pending')" role="status">در حال بارگیری دسته‌بندی‌ها…</p>
-      <p v-else-if="!categories.length">دسته‌بندی‌ای برای افزودن غذا وجود ندارد.</p>
+      <template v-else>
+        <form class="staff-category-form" @submit.prevent="addCategory">
+          <label>دسته‌بندی جدید
+            <input v-model.trim="categoryName" maxlength="100" required :disabled="categoryBusy">
+          </label>
+          <button class="outline" type="submit" :disabled="categoryBusy">افزودن دسته‌بندی</button>
+          <p v-if="categoryError" class="auth-field-error" role="alert">{{ categoryError }}</p>
+        </form>
+        <p v-if="!categories.length">برای افزودن اولین غذا، یک دسته‌بندی بسازید.</p>
+      </template>
 
-      <form v-else novalidate @submit.prevent="save">
+      <form v-if="canManageMenu && !error && categories.length" novalidate @submit.prevent="save">
         <div class="admin-form-heading">
           <h2>{{ pendingUpload ? 'بارگذاری عکس‌های غذای ذخیره‌شده' : editingSlug ? 'ویرایش غذا' : 'افزودن غذا' }}</h2>
           <button v-if="editingSlug && !pendingUpload" class="outline" type="button" :disabled="saving" @click="resetForm">انصراف از ویرایش</button>
@@ -291,6 +394,11 @@ async function save() {
 .promo-link { width:fit-content; min-height:44px; margin:12px 0 }
 .admin-menu-panel { border: 1px solid var(--line); border-radius: 24px; padding: clamp(16px, 4vw, 32px); }
 .admin-menu-panel > p + button, .admin-menu-panel > div > p + button { margin-top: 16px; }
+.staff-login-form { display: grid; gap: 16px; max-width: 360px; }
+.staff-login-form button { justify-self: start; }
+.staff-category-form { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-block-end: 24px; }
+.staff-category-form label { flex: 1 1 200px; max-width: 360px; }
+.staff-category-form p { flex-basis: 100%; }
 .admin-fields { display: grid; gap: 16px; min-width: 0; border: 0; padding: 0; margin: 0; }
 textarea { display: block; width: 100%; min-height: 84px; border: 1px solid var(--muted); border-radius: 16px; background: var(--bg); color: var(--ink); padding: 12px; margin: 6px 0; font: inherit; resize: vertical; }
 [aria-invalid="true"] { border-color: var(--accent); }

@@ -4,7 +4,7 @@ import { useTheme } from '~/composables/useTheme'
 import { useKishinAccount } from '~/composables/useKishinAccount'
 
 const exhibition = useExhibitionMode()
-const phoneAuth = usePhoneAuthEnabled()
+const phoneAuth = !exhibition
 const { theme, toggleTheme } = useTheme()
 useHead({ htmlAttrs: { 'data-theme': () => theme.value ?? undefined } })
 

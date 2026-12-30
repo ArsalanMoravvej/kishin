@@ -5,20 +5,10 @@ namespace App\Domains\Menu\Http\Requests;
 use App\Domains\Auth\Support\Digits;
 use App\Domains\Menu\Enums\MenuSaleType;
 use App\Domains\Ship\Http\Requests\ParentRequest;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 final class UpdateMenuProductPricingRequest extends ParentRequest
 {
-    public function authorize(): bool
-    {
-        abort_if($this->user() === null, 401, __('auth.unauthenticated'));
-
-        Gate::authorize('manage-menu');
-
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         $normalized = ['sale_amount' => Digits::normalize($this->input('sale_amount'))];

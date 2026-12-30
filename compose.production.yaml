@@ -8,6 +8,8 @@ services:
     restart: unless-stopped
     environment:
       APP_ENV: production
+      KISHIN_SITE_MODE: exhibition
+      KISHIN_STAFF_PASSWORD_HASH: "${KISHIN_STAFF_PASSWORD_HASH:-}"
       APP_DEBUG: "false"
       APP_KEY: "${APP_KEY:?Set APP_KEY in .env.production}"
       APP_URL: "${APP_URL:-http://localhost:8080}"
@@ -26,8 +28,6 @@ services:
       SESSION_DRIVER: redis
       SESSION_SECURE_COOKIE: "true"
       MAIL_MAILER: log
-      SMSIR_API_KEY: "${SMSIR_API_KEY:-}"
-      SMSIR_OTP_TEMPLATE_ID: "${SMSIR_OTP_TEMPLATE_ID:-}"
     volumes:
       - menu-photos:/var/www/html/storage/app/public
     depends_on:
@@ -49,7 +49,6 @@ services:
     environment:
       NUXT_MENU_API_BASE: http://nginx
       NUXT_PUBLIC_SITE_MODE: exhibition
-      NUXT_PUBLIC_PHONE_AUTH_ENABLED: "${NUXT_PUBLIC_PHONE_AUTH_ENABLED:-false}"
 
   nginx:
     image: nginx:stable-alpine

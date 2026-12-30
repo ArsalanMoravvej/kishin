@@ -10,6 +10,7 @@ x-laravel: &laravel
     - ./docker/php/check-connections.php:/opt/kishin/check-connections.php:ro
   environment:
     APP_URL: http://localhost:${HTTP_PORT:-8080}
+    KISHIN_SITE_MODE: "${NUXT_PUBLIC_SITE_MODE:-exhibition}"
     DB_CONNECTION: pgsql
     DB_DATABASE: kishin
     DB_HOST: postgres

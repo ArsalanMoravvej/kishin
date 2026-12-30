@@ -3,19 +3,9 @@
 namespace App\Domains\Menu\Http\Requests;
 
 use App\Domains\Ship\Http\Requests\ParentRequest;
-use Illuminate\Support\Facades\Gate;
 
 final class UploadMenuProductPhotosRequest extends ParentRequest
 {
-    public function authorize(): bool
-    {
-        abort_if($this->user() === null, 401, __('auth.unauthenticated'));
-
-        Gate::authorize('manage-menu');
-
-        return true;
-    }
-
     /** @return array<string, list<string>> */
     public function rules(): array
     {

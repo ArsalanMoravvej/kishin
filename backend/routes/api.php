@@ -1,6 +1,9 @@
 <?php
 
+use App\Domains\Auth\Http\Controllers\GetStaffSessionController;
+use App\Domains\Auth\Http\Controllers\LoginStaffController;
 use App\Domains\Auth\Http\Controllers\LogoutController;
+use App\Domains\Auth\Http\Controllers\LogoutStaffController;
 use App\Domains\Auth\Http\Controllers\MeController;
 use App\Domains\Auth\Http\Controllers\OtpController;
 use App\Domains\Auth\Http\Controllers\VerifyController;
@@ -19,12 +22,14 @@ use App\Domains\Customer\Http\Controllers\UpdateProfileController;
 use App\Domains\Location\Http\Controllers\GeocodeController;
 use App\Domains\Location\Http\Controllers\ReverseGeocodeController;
 use App\Domains\Menu\Http\Controllers\AdminMenuController;
+use App\Domains\Menu\Http\Controllers\CreateMenuCategoryController;
 use App\Domains\Menu\Http\Controllers\CreateMenuProductController;
 use App\Domains\Menu\Http\Controllers\FeaturedMenuController;
 use App\Domains\Menu\Http\Controllers\MenuController;
 use App\Domains\Menu\Http\Controllers\UpdateMenuProductController;
 use App\Domains\Menu\Http\Controllers\UpdateMenuProductPricingController;
 use App\Domains\Menu\Http\Controllers\UploadMenuProductPhotosController;
+use App\Domains\Menu\Http\Middleware\RequireMenuAccess;
 use App\Domains\Order\Http\Controllers\CreatePickupOrderController;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Session\Middleware\StartSession;
@@ -73,8 +78,15 @@ Route::prefix('v1/orders')->name('orders.')->middleware(['web', 'throttle:cart-v
     Route::post('/', CreatePickupOrderController::class)->name('store');
 });
 
-Route::prefix('v1/admin/menu')->name('admin.menu.')->middleware('web')->group(function () {
+Route::prefix('v1/admin/session')->name('admin.session.')->middleware('web')->group(function () {
+    Route::get('/', GetStaffSessionController::class)->name('show');
+    Route::post('login', LoginStaffController::class)->middleware('throttle:staff-login')->name('login');
+    Route::post('logout', LogoutStaffController::class)->name('logout');
+});
+
+Route::prefix('v1/admin/menu')->name('admin.menu.')->middleware(['web', RequireMenuAccess::class])->group(function () {
     Route::get('/', AdminMenuController::class)->name('index');
+    Route::post('categories', CreateMenuCategoryController::class)->name('categories.store');
     Route::post('products/{productSlug}/photos', UploadMenuProductPhotosController::class)->name('products.photos.store');
     Route::put('products/{productSlug}', UpdateMenuProductController::class)->name('products.update');
     Route::put('products/{productSlug}/pricing', UpdateMenuProductPricingController::class)->name('products.pricing.update');
