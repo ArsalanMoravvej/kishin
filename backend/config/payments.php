@@ -1,5 +1,7 @@
 <?php
 
+$gateway = env('PAYMENT_GATEWAY');
+
 return [
-    'gateway' => env('PAYMENT_GATEWAY'),
+    'gateway' => $gateway === '' ? null : $gateway,
 ];
