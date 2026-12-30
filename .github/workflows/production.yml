@@ -78,13 +78,15 @@ jobs:
           printf '%s\n' "$PROD_SSH_KEY" > "$ssh_dir/key"
           printf '%s\n' "$PROD_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
 
+          # Read the complete script before running commands that may consume stdin.
+          remote_command='script=$(cat) && exec bash -c "$script" deploy "$1" </dev/null'
           ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
             -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
-            root@188.121.109.171 "bash -s -- $GITHUB_SHA" < deploy/production.sh
+            root@188.121.109.171 "bash -c '$remote_command' deploy $GITHUB_SHA" < deploy/production.sh
       - name: Verify the public site
         run: |
-          for endpoint in /up /menu; do
+          for endpoint in /up /menu /api/v1/admin/session; do
             curl --fail --silent --show-error --max-time 10 --retry 4 \
               --retry-all-errors --output /dev/null "https://kishin-kitchen.ir$endpoint"
           done
